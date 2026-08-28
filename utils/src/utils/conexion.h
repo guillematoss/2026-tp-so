@@ -1,0 +1,58 @@
+#ifndef __CONEXION_H__
+#define __CONEXION_H__
+#define CLIENTE_DESCONECTADO ((op_code)-1)
+
+#include "serializacion.h"
+#include <unistd.h>
+#include <sys/socket.h>
+#include <netdb.h>
+#include <arpa/inet.h>
+
+typedef enum{
+    HANDSHAKE_PLANIFICADOR,
+    HANDSHAKE_CORE,
+    HANDSHAKE_OK,
+    PAQUETE,
+} op_code;
+
+typedef struct {
+    op_code codigo_operacion;
+    Buffer payload;
+} Paquete; //lo que va a viajar entre modulos basicamente 
+
+// ~~~~~~~~~~~~~~~~+ SERVIDOR ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+int iniciar_servidor(const char *puerto); //levanta el servidor pero si falla, chau, se corta el programa
+int intentar_iniciar_servidor(const char *puerto); //lo mismo pero devuelve -1 en vez de cortar en si 
+int esperar_cliente(int socket_servidor);
+
+//~~~~~~~~~~~~~~~~~~ CLIENTE ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+int crear_conexion(const char *ip, const char *puerto); //va a devolver -1 si falla, y el que llama es el que va a decidir que hacer
+void liberar_conexion(int socket_descriptor);
+//lee IP_<MODULO> y PUERTO_<MODULO> del config, conecta, manda el handshake y espera el HANDSHAKE_OK
+//si algo falla, devuelve el socket o -1
+int conectar_modulo(op_code tipo_handshake, t_config *config, const char *nombre_modulo); 
+//Igual, pero podes mandar un payload en el handshake (ej: el Core manda su id ponele)
+int conectar_modulo_con_paquete(const Paquete *handshake, t_config *config, const char *nombre_modulo);
+
+//~~~~~~~~~~~~~~~~~~~~~~~~PAQUETES ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+void crear_paquete(Paquete *paquete, op_code codigo_operacion);
+void liberar_paquete(Paquete *paquete);
+
+// wrappers de send/recv que insisten hasta mover TODOS los bytes pedidos
+bool enviar_bytes(int socket, const void *bytes, ssize_t cantidad);
+bool recibir_bytes(int socket, void *bytes, ssize_t cantidad);
+
+bool enviar_buffer(int socket, const Buffer *buffer);
+bool recibir_buffer(int socket, Buffer *buffer);
+
+bool enviar_paquete(int socket, const Paquete *paquete);
+bool recibir_paquete(int socket, Paquete *paquete);
+
+// manda un op_code solo, con payload vacio (pensado para el HANDSHAKE_OK)
+void enviar_codigo(int socket, op_code codigo_operacion);
+op_code recibir_codigo(int socket);
+
+//espera hasta recibir un paquete con ese op_code, descartando los demas
+bool esperar_paquete(Paquete *resultado, op_code operacion_esperada, int socket);
+
+#endif
