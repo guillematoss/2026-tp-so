@@ -1,14 +1,87 @@
 #include "placa_atencion.h"
 
 static void atender_planificador(int socket_planificador);
-static void atender_core(int socket_core);
+static void atender_core(int socket_core, uint32_t id_core);
 static void despachar_operacion(int socket, Paquete *paquete, const char *origen);
 
 void *atender_conexion(void *arg) {
     int socket_cliente = *(int *)arg;
+    free(arg);
+
+    Paquete handshake;
+    if (!recibir_paquete(socket_cliente, &handshake)) {
+        log_error(logger, "Error al recibir el paquete de handshake inicial");
+        liberar_paquete(&handshake);
+        liberar_conexion(socket_cliente);
+        return NULL;
+    }
+
+    switch (handshake.codigo_operacion) {
+        case HANDSHAKE_PLANIFICADOR:
+            log_info(logger, "Handshake exitoso con Planificador");
+            enviar_codigo(socket_cliente, HANDSHAKE_OK);
+            liberar_paquete(&handshake);
+            
+     
+            atender_planificador(socket_cliente);
+            break;
+        case HANDSHAKE_CORE: {
+            
+            uint32_t id_core = buffer_leer_uint32(&handshake.payload);
+            log_info(logger, "Handshake exitoso con Core %u", id_core);
+            
+            
+            enviar_codigo(socket_cliente, HANDSHAKE_OK);
+            liberar_paquete(&handshake);
+            
+            
+            atender_core(socket_cliente, id_core);
+            break;
+        }
+        default:
+            log_error(logger, "Handshake fallido: op_code inesperado %d", handshake.codigo_operacion);
+            liberar_paquete(&handshake);
+            break;
+    }
     
-    // me falta completar 
 
     liberar_conexion(socket_cliente);
     return NULL;
+}
+
+static void atender_planificador(int socket_planificador) {
+    while (1) {
+        Paquete paquete;
+        if (!recibir_paquete(socket_planificador, &paquete)) {
+            liberar_paquete(&paquete);
+            break; 
+        }
+        despachar_operacion(socket_planificador, &paquete, "Planificador");
+        liberar_paquete(&paquete);
+    }
+    log_info(logger, "Planificador desconectado");
+}
+
+static void atender_core(int socket_core, uint32_t id_core) {
+
+    while (1) {
+        Paquete paquete;
+        if (!recibir_paquete(socket_core, &paquete)) {
+            liberar_paquete(&paquete);
+            break; 
+        }
+        char origen[64];
+        snprintf(origen, sizeof(origen), "Core %u", id_core);
+        despachar_operacion(socket_core, &paquete, origen);
+        liberar_paquete(&paquete);
+    }
+    log_info(logger, "Core %u desconectado", id_core);
+}
+
+static void despachar_operacion(int socket, Paquete *paquete, const char *origen) {
+    switch (paquete->codigo_operacion) {
+        default:
+            log_warning(logger, "%s mandó un op_code desconocido: %d", origen, paquete->codigo_operacion);
+            break;
+    }
 }
