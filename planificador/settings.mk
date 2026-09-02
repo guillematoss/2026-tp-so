@@ -11,3 +11,6 @@ CRELEASE=-O3 -Wall -DNDEBUG
 
 # Source files (*.c) to be excluded from tests compilation
 TEST_EXCLUDE=src/main.c
+
+IDIRS = include
+SRCS_H = $(shell find include -iname "*.h")
