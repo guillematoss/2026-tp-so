@@ -3,6 +3,8 @@
 
 #include <utils/base.h>
 #include <utils/conexion.h>
+#include <utils/registros.h>
+
 
 //lucas(1/9): para evitar mas que nada tener varias variables globales separadas, prefiero agruparlas
 //de paso siento que es mas comodo a la larga
@@ -23,7 +25,7 @@ typedef struct {
     char *path_reportes;
 } t_configuracion_planificador;
 
-extern t_configuracion_planificador;
+extern t_configuracion_planificador configuracion;
 extern t_config *config;
 
 extern int socket_placa;
