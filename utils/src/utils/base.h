@@ -20,6 +20,7 @@
 #include <commons/log.h>
 #include <commons/string.h>
 #include <commons/bitarray.h>
+#include <commons/temporal.h>
 
 #define TAMANIO_ARRAY_ESTATICO(array) ( sizeof(array) / sizeof(*(array)) )
 
