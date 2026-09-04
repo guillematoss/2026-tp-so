@@ -10,6 +10,8 @@ no puedo comenzar con la comunicacion (ademas el puerto que levanten tiene que s
 tengo puesto en config o si quieren cambien el mio, como ustedes vean, lo copie del tp asi sin mas
 =====================================================*/
 
+static pthread_mutex_t mutex_placa = PTHREAD_MUTEX_INITIALIZER;
+
 void conectar_con_modulos(void) {
     socket_placa = conectar_modulo(HANDSHAKE_PLANIFICADOR, config, "PLACA"); //en utils/conexion pueden chusmear en la parte de cliente
     if (socket_placa == -1) exit(EXIT_FAILURE);
@@ -19,6 +21,33 @@ void conectar_con_modulos(void) {
     if (socket_storage == -1) exit(EXIT_FAILURE);
     log_info(logger, "Conectado a STORAGE exitosamente");
 }
+
+bool consultar_a_placa(Paquete *pedido, Paquete *respuesta) { //lucas(3/9): func aux para solicitar_crear_job_en_placa
+    pthread_mutex_lock(&mutex_placa);
+    enviar_paquete(socket_placa, pedido);
+    bool llego = recibir_paquete(socket_placa, respuesta);
+    pthread_mutex_unlock(&mutex_placa);
+    liberar_paquete(pedido);
+    return llego;
+}
+
+//lucas(4/9): enfocado para el op code CREAR_JOB
+bool solicitar_crear_job_en_placa(uint32_t jid, const char *archivo) {
+    Paquete pedido, respuesta;
+    crear_paquete(&pedido, CREAR_JOB);
+    //lucas(3/9): en el grupo de whatsapp en "diagramas" ahi dejo su estructura y que parte del enunciado lo saque (la img de PAYLOAD y OP_CODES)
+    buffer_agregar_uint32(&pedido.payload, jid);
+    buffer_agregar_string(&pedido.payload, archivo);
+    if (!consultar_a_placa(&pedido, &respuesta)) { 
+        liberar_paquete(&respuesta); 
+        return false; 
+    }
+
+    resultado_operacion resultado = buffer_leer_uint32(&respuesta.payload);
+    liberar_paquete(&respuesta);
+    return resultado == RESULTADO_OK;
+}
+
 
 //~~~~~~~~~~~~servidor ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

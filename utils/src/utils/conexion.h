@@ -13,7 +13,31 @@ typedef enum{
     HANDSHAKE_CORE,
     HANDSHAKE_OK,
     PAQUETE,
+    CREAR_JOB, //lucas(3/9): plani --> placa, en plani_conexion hago el envio
+    RESPUESTA_CREAR_JOB, //lucas(4/9): placa --> plani
 } op_code;
+
+//lucas(3/9): motivo por el que el core devuelve el job al planidicador
+typedef enum {
+    MOTIVO_EXIT,
+    MOTIVO_FIN_QUANTUM,
+    MOTIVO_PAGE_FAULT,
+    MOTIVO_SYSCALL_BLOQUEANTE,
+} motivo_devolucion;
+
+
+typedef enum {
+    MARCO_OK,
+    MARCO_PAGE_FAULT,
+} resultado_marco;
+
+//lucas(3/9): mas en general para las operaciones que pueden fallar o no
+typedef enum {
+    RESULTADO_OK,
+    RESULTADO_SIN_ESPACIO,
+    RESULTADO_NO_EXISTE,
+    RESULTADO_ERROR,
+} resultado_operacion;
 
 typedef struct {
     op_code codigo_operacion;
