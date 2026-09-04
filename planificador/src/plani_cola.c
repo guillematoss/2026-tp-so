@@ -1,4 +1,5 @@
 #include "plani_cola.h"
+#include "plani_algoritmo.h"
 
 t_queue *cola_new = NULL;
 t_list *cola_ready = NULL;

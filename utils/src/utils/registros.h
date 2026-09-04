@@ -18,4 +18,8 @@ typedef struct {
     uint32_t e1, e2, e3;
 } t_registros;
 
+//lucas(4/9): serializacion de los registros
+void buffer_agregar_registros(Buffer *buffer, const t_registros *registros);
+void buffer_leer_registros(Buffer *buffer, t_registros *registros); //lucas(4/9): PARA EL CORE: para leer el ENVIAR_JOB usa este buffer
+
 #endif

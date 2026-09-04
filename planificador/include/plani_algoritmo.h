@@ -15,4 +15,6 @@ const char *nombre_del_algoritmo(void);
 
 t_job *elegir_job_de_ready(t_list *cola_ready); //lucas(2/9): no olvidar devolver null si esya vacia la cola
 
+void cerrar_rafaga(t_job *job);
+
 #endif

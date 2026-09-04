@@ -25,7 +25,7 @@ static bool recibir_handshake_del_core(int socket_cliente, uint32_t *id_core) {
     *id_core = buffer_leer_uint32(&handshake.payload);
     liberar_paquete(&handshake);
     log_info(logger, "## Módulo: Core");
-    log_debug(logger, "Core identificado con id %u", id_core);
+    log_debug(logger, "Core identificado con id %u", *id_core);
 
     enviar_codigo(socket_cliente, HANDSHAKE_OK);
     return true;

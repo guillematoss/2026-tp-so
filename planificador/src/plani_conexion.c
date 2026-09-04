@@ -49,6 +49,31 @@ bool solicitar_crear_job_en_placa(uint32_t jid, const char *archivo) {
 }
 
 
+static void avisar_a_placa(Paquete *aviso) {
+    pthread_mutex_lock(&mutex_placa);
+    enviar_paquete(socket_placa, aviso);
+    pthread_mutex_unlock(&mutex_placa);
+    liberar_paquete(aviso);
+}
+
+//lucas(4/9): pag 10 en planificaacion de largo plazo pide que al finalizar el job
+//se liberen las estrcuturas asociadas de ese job en todo el sistema
+void avisar_finalizacion_a_placa(uint32_t jid) {
+    Paquete aviso;
+    crear_paquete(&aviso, FINALIZAR_JOB);
+    buffer_agregar_uint32(&aviso.payload, jid);
+    avisar_a_placa(&aviso);
+}
+
+//lucas(4/9): cada core tiene SU mutex pq dos hilos le escriben al mismo socket:
+//el corto plazo (ENVIAR_JOB) y el hilo que atiende sus pedidos basicamente
+bool enviar_a_core(t_core_informacion *core, Paquete *paquete) {
+    pthread_mutex_lock(&core->mutex_envio);
+    bool enviado = enviar_paquete(core->socket_datos, paquete);
+    pthread_mutex_unlock(&core->mutex_envio);
+    return enviado;
+}
+
 //~~~~~~~~~~~~servidor ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 void escuchar_cores(void) {

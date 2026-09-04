@@ -60,3 +60,11 @@ t_job *elegir_job_de_ready(t_list *cola_ready) {
     list_remove_element(cola_ready, elegido);
     return elegido;
 } 
+
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~rafagas (HRRN) ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+void cerrar_rafaga(t_job *job) {
+    if (algoritmo != ALGORITMO_HRRN) return;//lucas(4/9): no tendria sentido si no
+    double rafaga_real = (double)(temporal_gettime(job->estadisticas.tiempo_total_del_job) - job->marca_de_inicio_de_rafaga);
+    job->estimacion_de_rafaga = configuracion.alfa_hrrn * rafaga_real + (1.0 - configuracion.alfa_hrrn) * job->estimacion_de_rafaga;
+}

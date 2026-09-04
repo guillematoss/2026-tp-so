@@ -15,6 +15,9 @@ typedef enum{
     PAQUETE,
     CREAR_JOB, //lucas(3/9): plani --> placa, en plani_conexion hago el envio
     RESPUESTA_CREAR_JOB, //lucas(4/9): placa --> plani
+    ENVIAR_JOB, //lucas(4/9): planificador --> core
+    FINALIZAR_JOB, //lucas(4/9): planificador --> placa
+    DEVOLVER_JOB, //lucas(4/9): core --> planificador
 } op_code;
 
 //lucas(3/9): motivo por el que el core devuelve el job al planidicador
