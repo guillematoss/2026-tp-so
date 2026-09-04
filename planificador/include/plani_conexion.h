@@ -1,11 +1,16 @@
 #ifndef PLANI_CONEXION_H_
 #define PLANI_CONEXION_H_
 #include "plani_base.h"
+#include "plani_core.h"
 
 void conectar_con_modulos(void);
 void escuchar_cores(void);
 
-//~~~~~~~~ operaciones puntuales sobre la placa en si ~~~~~~~~~~~~~~~~~~~~~
+//~~~~~~~~~~~~~~~~~ envio al socket de datos de un core (claro con su mutex)~~~~~~~~~~~~
+bool enviar_a_core(t_core_informacion *core, Paquete *paquete);
+
+//~~~~~~~~ operaciones puntuales sobre la placa en si ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 bool solicitar_crear_job_en_placa(uint32_t jid, const char *archivo);
+void avisar_finalizacion_a_placa(uint32_t jid);
 
 #endif
