@@ -1,4 +1,6 @@
 #include "plani_atencion.h"
+#include "plani_conexion.h"
+#include "plani_syscalls.h"
 
 /*============================================
 lucas(29/8): MENSAJE PARA EL CORE:  (cuando lo tengas, elimina este bloque de comentario xd)
@@ -28,6 +30,7 @@ static bool recibir_handshake_del_core(int socket_cliente, uint32_t *id_core) {
     log_debug(logger, "Core identificado con id %u", *id_core);
 
     enviar_codigo(socket_cliente, HANDSHAKE_OK);
+    registrar_core(*id_core, socket_cliente);
     return true;
 }
 
@@ -41,7 +44,11 @@ void *atender_core(void *argumento) {
         return NULL;
     }
 
-    //lucas(29/8):LOOP de ATENCION para los pediddos del core por el momento
+    registrar_core(id_core, socket_cliente);
+    t_core_informacion *core = core_por_socket(socket_cliente);
+    enviar_codigo(socket_cliente, HANDSHAKE_OK);
+
+    //lucas(29/8):LOOP de ATENCION para los pediddos del core por el momento, se usa como medio de transporte y el despacho
     while (1) {
         Paquete paquete;
         if (!recibir_paquete(socket_cliente, &paquete)) {
@@ -49,11 +56,10 @@ void *atender_core(void *argumento) {
             break;//eln core cerro la conexion
         }
 
-        switch (paquete.codigo_operacion) {
-            default:
-                log_warning(logger, "Core %u mando un op_code que no se atiende: %d",
-                            id_core, paquete.codigo_operacion);
-        }
+        //lucas(4/9): la logica lo separo, y lo pondre en plani_syscalls
+        if (!atender_operacion_de_core(core, id_core, paquete.codigo_operacion, &paquete.payload))
+            log_warning(logger, "Core %u mando un op_code que no se atiende: %d", id_core, paquete.codigo_operacion);
+
         liberar_paquete(&paquete);
     }
 

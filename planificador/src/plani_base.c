@@ -31,7 +31,7 @@ static void cargar_configuracion(const char *ruta_config){
 }
 
 void inicializar_planificador(const char *ruta_config) {
-    config = iniciar_config(ruta_config);
+    cargar_configuracion(ruta_config);
     iniciar_logger("planificador.log", "Planificador", config); //lo de base :P
 }
 
