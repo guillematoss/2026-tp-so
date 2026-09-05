@@ -6,8 +6,8 @@
 
 void iniciar_ejecucion();
 int esperar_jid();
-void ciclo_instruccion();
-void enviar_contexto_ejecucion();
+void ciclo_de_instruccion();
+void enviar_contexto_actualizado();
 
 extern uint32_t jid_actual;
 
