@@ -12,36 +12,61 @@ que tendremos varios cores con distintos id, y de paso asi te contexto con HANDS
 
 //lucas(29/8): el Core debe de mandar su id en el payload, por el tema que puede haber varios, ademas para
 //poder distinguirlos, devuelve false si el handshake falla, por el momento lo dejare como un bool despues veo si lo cambio
-static bool recibir_handshake_del_core(int socket_cliente, uint32_t *id_core) {
+static bool recibir_handshake_del_core(int socket_cliente, op_code *tipo,uint32_t *id_core) {
     Paquete handshake;
     if (!recibir_paquete(socket_cliente, &handshake)) {
         liberar_paquete(&handshake);
         return false;
     }
-    if (handshake.codigo_operacion != HANDSHAKE_CORE) {//lucas(29/8): lo pongo para testear si realmente funca si mando cualquier cosa
+    if (handshake.codigo_operacion != HANDSHAKE_CORE &&
+        handshake.codigo_operacion != HANDSHAKE_CORE_INTERRUPCIONES) {//lucas(29/8): lo pongo para testear si realmente funca si mando cualquier cosa
         log_error(logger, "esperaba HANDSHAKE_CORE y me llego el op_code %d", handshake.codigo_operacion);
         liberar_paquete(&handshake);
         return false;
     }
 
+    *tipo = handshake.codigo_operacion;
     *id_core = buffer_leer_uint32(&handshake.payload);
     liberar_paquete(&handshake);
     log_info(logger, "## Módulo: Core");
     log_debug(logger, "Core identificado con id %u", *id_core);
-
-    enviar_codigo(socket_cliente, HANDSHAKE_OK);
-    registrar_core(*id_core, socket_cliente);
     return true;
+}
+
+//lucas(5/9): pag 11 dice que ante la desconexion de un core, el JOB q estuviera ejecutando
+//en el debera volver al estado READY
+static void manejar_desconexion_del_core(t_core_informacion *core, uint32_t id_core) {
+    log_warning(logger, "El Core %u se desconecto", id_core);
+    if (core == NULL) return;
+
+    t_job *job = core->job_en_ejecucion;
+    if (job != NULL) {
+        cambiar_estado_job(job, ESTADO_READY);
+        agregar_a_ready(job);
+    }
+    core->job_en_ejecucion = NULL;
+    core->socket_datos = -1; //lucas(5/9): asi el_core_esta_libre lo descarta
+    core->socket_interrupcion = -1;
 }
 
 void *atender_core(void *argumento) {
     int socket_cliente = *(int *)argumento;
     free(argumento);
 
+    op_code tipo_de_handshake;
     uint32_t id_core;
-    if (!recibir_handshake_del_core(socket_cliente, &id_core)) {
+    if (!recibir_handshake_del_core(socket_cliente, &tipo_de_handshake, &id_core)) {
         liberar_conexion(socket_cliente);
         return NULL;
+    }
+
+    //lucas(5/9): el segundo socket es SOLO para mandarle interrupciones, por ahi nunca recibo
+    //nada, asi que lo registro, contesto el OK y termino el hilo (el socket queda abierto)
+    if (tipo_de_handshake == HANDSHAKE_CORE_INTERRUPCIONES) {
+        registrar_socket_interrupcion(id_core, socket_cliente);
+        enviar_codigo(socket_cliente, HANDSHAKE_OK);
+        log_debug(logger, "Socket de interrupciones registrado para el Core %u", id_core);
+        return NULL; //lucas(5/9): no liberamos la conexion, asi queda abierto para mandarle interrupciones despues
     }
 
     registrar_core(id_core, socket_cliente);
@@ -63,7 +88,7 @@ void *atender_core(void *argumento) {
         liberar_paquete(&paquete);
     }
 
-    log_warning(logger, "El Core %u se desconecto", id_core);
+    manejar_desconexion_del_core(core, id_core);
     liberar_conexion(socket_cliente);
     return NULL;
 }

@@ -19,6 +19,9 @@ typedef enum{
     FINALIZAR_JOB, //lucas(4/9): planificador --> placa
     DEVOLVER_JOB, //lucas(4/9): core --> planificador
     INTERRUPCION, //lucas(4/9): planificador --> Core por el socket de interrupcion
+    HANDSHAKE_CORE_INTERRUPCIONES, //lucas(5/9): core --> plani, SEGUNDO socket
+    SYSCALL_INIT_JOB, //lucas(5/9): core --> plani
+    RESPUESTA_INIT_JOB, //lucas(5/9): plani --> core
 } op_code;
 
 //lucas(3/9): motivo por el que el core devuelve el job al planidicador

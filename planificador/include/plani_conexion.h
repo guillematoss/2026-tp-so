@@ -14,7 +14,4 @@ void enviar_interrupcion_a_core(t_core_informacion *core);
 bool solicitar_crear_job_en_placa(uint32_t jid, const char *archivo);
 void avisar_finalizacion_a_placa(uint32_t jid);
 
-bool consultar_a_placa(Paquete *pedido, Paquete *respuesta);
-void avisar_a_placa(Paquete *aviso);
-
 #endif
