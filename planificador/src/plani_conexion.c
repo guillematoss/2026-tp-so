@@ -65,6 +65,14 @@ void avisar_finalizacion_a_placa(uint32_t jid) {
     avisar_a_placa(&aviso);
 }
 
+void enviar_interrupcion_a_core(t_core_informacion *core) {
+    if (core->socket_interrupcion == -1) {
+        log_warning(logger, "El Core %u no tiene socket de interrupcionn", core->id_core);
+        return;
+    }
+    enviar_codigo(core->socket_interrupcion, INTERRUPCION);
+}
+
 //lucas(4/9): cada core tiene SU mutex pq dos hilos le escriben al mismo socket:
 //el corto plazo (ENVIAR_JOB) y el hilo que atiende sus pedidos basicamente
 bool enviar_a_core(t_core_informacion *core, Paquete *paquete) {
