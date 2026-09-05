@@ -16,10 +16,7 @@ int main(int argc, char* argv[]) {
 
     inicializar_core();
 
-    while (1)
-    {
-    }
-    
+    iniciar_ejecucion();
 
     return 0;
 }
