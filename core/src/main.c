@@ -1,5 +1,7 @@
 #include <utils/base.h>
 #include "core_base.h"
+#include "core_ejecucion.h"
+
 
 int main(int argc, char* argv[]) {
     
@@ -16,10 +18,7 @@ int main(int argc, char* argv[]) {
 
     inicializar_core();
 
-    while (1)
-    {
-    }
-    
+    iniciar_ejecucion();
 
     return 0;
 }

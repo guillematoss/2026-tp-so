@@ -5,6 +5,7 @@ int socket_plani = -1;
 int socket_placa = -1;
 int id_core;
 
+
 void inicializar_core() {
 
     Paquete handshake;
