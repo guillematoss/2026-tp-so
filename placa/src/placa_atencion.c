@@ -18,7 +18,10 @@ void *atender_conexion(void *arg) {
 
     switch (handshake.codigo_operacion) {
         case HANDSHAKE_PLANIFICADOR:
-            log_info(logger, "Handshake exitoso con Planificador");
+            //-----------------
+            //LOG OBLIGATORIO
+            //-----------------
+            log_info(logger, " ## Modulo: Planificador");
             enviar_codigo(socket_cliente, HANDSHAKE_OK);
             liberar_paquete(&handshake);
             
@@ -28,7 +31,10 @@ void *atender_conexion(void *arg) {
         case HANDSHAKE_CORE: {
             
             uint32_t id_core = buffer_leer_uint32(&handshake.payload);
-            log_info(logger, "Handshake exitoso con Core %u", id_core);
+            //-----------------
+            //LOG OBLIGATORIO
+            //-----------------
+            log_info(logger, " ## Modulo: Core %u", id_core);
             
             
             enviar_codigo(socket_cliente, HANDSHAKE_OK);
