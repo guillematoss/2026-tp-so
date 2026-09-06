@@ -24,7 +24,7 @@ static char *construir_ruta(const char *archivo) {
     if (len > 0 && path_base[len - 1] != '/') {
         string_append(&ruta, "/");
     }
-    string_append(&ruta, archivo);
+    string_append(&ruta, (char *)archivo); //casteo
     return ruta; // el que llama hace free()
 }
 
