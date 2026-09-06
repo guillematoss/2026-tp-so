@@ -115,6 +115,30 @@ static void despachar_operacion(int socket, Paquete *paquete, const char *origen
 
         }
 
+        case OBTENER_INSTRUCCION: {
+
+            uint32_t jid = buffer_leer_uint32(&paquete->payload);
+            uint32_t pc = buffer_leer_uint32(&paquete->payload);
+
+            log_debug(logger, "Solicitud OBTENER_INSTRUCCION  de %s: JID %u, PC %u", origen, jid, pc);
+
+            char *instruccion = instrucciones_obtener(jid,pc);
+
+            Paquete respuesta;
+            crear_paquete(&respuesta, ENVIAR_INSTRUCCION);
+            buffer_agregar_string(&respuesta.payload, instruccion != NULL ? instruccion : "");
+            //Si la instruccion existe la mando, sino mando string vacío
+
+            enviar_paquete(socket, &respuesta);
+            liberar_paquete(&respuesta);
+
+            if(instruccion != NULL){
+                free(instruccion);
+            }
+            //libero la copia que manda instrucciones_obtener
+            break;
+        }
+
         default:
             log_warning(logger, "%s mandó un op_code desconocido: %d", origen, paquete->codigo_operacion);
             break;

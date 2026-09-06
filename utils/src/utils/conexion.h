@@ -22,6 +22,8 @@ typedef enum{
     HANDSHAKE_CORE_INTERRUPCIONES, //lucas(5/9): core --> plani, SEGUNDO socket
     SYSCALL_INIT_JOB, //lucas(5/9): core --> plani
     RESPUESTA_INIT_JOB, //lucas(5/9): plani --> core
+    OBTENER_INSTRUCCION, //Coore --> placa 
+    ENVIAR_INSTRUCCION,  //Placa --> core
 } op_code;
 
 //lucas(3/9): motivo por el que el core devuelve el job al planidicador
