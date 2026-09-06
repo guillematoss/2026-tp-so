@@ -1,4 +1,5 @@
 #include "placa_atencion.h"
+#include "placa_mem_instrucciones.h"
 
 static void atender_planificador(int socket_planificador);
 static void atender_core(int socket_core, uint32_t id_core);
@@ -86,6 +87,34 @@ static void atender_core(int socket_core, uint32_t id_core) {
 
 static void despachar_operacion(int socket, Paquete *paquete, const char *origen) {
     switch (paquete->codigo_operacion) {
+        case CREAR_JOB: {
+
+            // deserializo lo que mandó el planificador
+            uint32_t jid = buffer_leer_uint32(&paquete->payload);
+            char *archivo = buffer_leer_string(&paquete->payload);
+
+            log_debug(logger, "Solicitud CREAR_JOB recibida de %s: JID %u, Archivo '%s'",origen,jid,archivo);
+
+            //llamo a instrucciones_crear_job para cargar el pseudocodigo
+
+            resultado_operacion resultado = instrucciones_crear_job(jid, archivo);
+            free(archivo);
+
+            if(resultado== RESULTADO_OK){
+                
+                //aca necesito que en memoria de usuario esté creada la función mem_usuario_crear_job(jid) o algo similar
+            }
+            
+            Paquete respuesta;
+            crear_paquete(&respuesta, RESPUESTA_CREAR_JOB);
+            buffer_agregar_uint32(&respuesta.payload, (uint32_t)resultado);
+
+            enviar_paquete(socket, &respuesta);
+            liberar_paquete(&respuesta);
+            break;
+
+        }
+
         default:
             log_warning(logger, "%s mandó un op_code desconocido: %d", origen, paquete->codigo_operacion);
             break;
