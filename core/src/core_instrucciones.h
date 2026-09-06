@@ -1,0 +1,25 @@
+#ifndef CORE_INSTRUCCIONES_H_
+#define CORE_INSTRUCCIONES_H_
+
+typedef enum {
+    OP_NOOP,
+    OP_EXIT,
+    OP_SET,
+    OP_SUM,
+    OP_SUB,
+    OP_JNZ,
+    OP_FORWARD,
+    OP_BACKWARD,
+    OP_UPDATE,
+    OP_ALLOC,
+    OP_FREE,
+    OP_LOAD_BATCH,
+    OP_LABEL,
+    OP_REPORT,
+    OP_SAVE_CHECKPOINT,
+    OP_LOAD_CHECKPOINT,
+    OP_DELETE_CHECKPOINT,
+    OP_INIT_JOB
+} t_op;
+
+#endif
