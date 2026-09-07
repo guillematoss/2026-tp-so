@@ -1,5 +1,6 @@
 #include "placa_base.h"
 #include "placa_mem_instrucciones.h"
+#include "placa_mem_usuario.h"
 
 t_config *config = NULL;
 

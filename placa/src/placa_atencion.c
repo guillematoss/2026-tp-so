@@ -23,7 +23,7 @@ void *atender_conexion(void *arg) {
             //-----------------
             //LOG OBLIGATORIO
             //-----------------
-            log_info(logger, " ## Modulo: Planificador");
+            log_info(logger, "## Modulo: Planificador");
             enviar_codigo(socket_cliente, HANDSHAKE_OK);
             liberar_paquete(&handshake);
             
@@ -36,7 +36,7 @@ void *atender_conexion(void *arg) {
             //-----------------
             //LOG OBLIGATORIO
             //-----------------
-            log_info(logger, " ## Modulo: Core %u", id_core);
+            log_info(logger, "## Modulo: Core %u", id_core);
             
             
             enviar_codigo(socket_cliente, HANDSHAKE_OK);
@@ -109,6 +109,13 @@ static void despachar_operacion(int socket, Paquete *paquete, const char *origen
                     instrucciones_eliminar_job(jid);
                     resultado = RESULTADO_ERROR;
                 }
+            }
+
+            if (resultado == RESULTADO_OK) {
+                // ---------------
+                // LOG OBLIGATORIO
+                // ---------------
+                log_info(logger, "## JID: %u - Job Creado", jid);
             }
             
             Paquete respuesta;

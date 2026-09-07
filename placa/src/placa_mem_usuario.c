@@ -93,10 +93,10 @@ bool memoria_usuario_crear_job(uint32_t jid){
     tabla->cantidad_paginas = 0;
     tabla->paginas = NULL;
 
-    dictionary_put((tablas_por_job, clave, tabla));
+    dictionary_put(tablas_por_job, clave, tabla);
     pthread_mutex_unlock(&mutex_memoria);
     free(clave);
 
-    log_debug((logger, "JID:  %u - Tabla de paginas inicializada", jid));
+    log_debug(logger, "JID:  %u - Tabla de paginas inicializada", jid);
     return true;
 }
