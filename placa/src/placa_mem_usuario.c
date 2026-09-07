@@ -48,9 +48,6 @@ static void destruir_tabla_paginas(void *tabla_void) {
 }
 
 
-
-
-
 void memoria_usuario_inicializar(void) {
     uint32_t tam_memoria = config_get_int_value(config, "TAM_MEMORIA");
     tam_pagina = config_get_int_value(config, "TAM_PAGINA");
@@ -77,4 +74,29 @@ void memoria_usuario_destruir(void) {
     free(memoria_datos);
     pthread_mutex_unlock(&mutex_memoria);
     pthread_mutex_destroy(&mutex_memoria);
+}
+
+//aca quise adelantar esta función para continuar con crear_job, no se si te correspondia a vos o no, si hay algo para corregirle hacelo sin problema
+
+bool memoria_usuario_crear_job(uint32_t jid){
+    char*  clave = clave_de(jid);
+
+    pthread_mutex_lock(&mutex_memoria);
+    if(dictionary_has_key(tablas_por_job, clave)){
+
+        pthread_mutex_unlock(&mutex_memoria);
+        free(clave);
+        return false; //ya existía
+    }
+
+    t_tabla_paginas *tabla = malloc(sizeof(t_tabla_paginas));
+    tabla->cantidad_paginas = 0;
+    tabla->paginas = NULL;
+
+    dictionary_put((tablas_por_job, clave, tabla));
+    pthread_mutex_unlock(&mutex_memoria);
+    free(clave);
+
+    log_debug((logger, "JID:  %u - Tabla de paginas inicializada", jid));
+    return true;
 }

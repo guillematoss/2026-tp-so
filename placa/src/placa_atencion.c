@@ -1,5 +1,6 @@
 #include "placa_atencion.h"
 #include "placa_mem_instrucciones.h"
+#include "placa_mem_usuario.h"
 
 static void atender_planificador(int socket_planificador);
 static void atender_core(int socket_core, uint32_t id_core);
@@ -101,8 +102,13 @@ static void despachar_operacion(int socket, Paquete *paquete, const char *origen
             free(archivo);
 
             if(resultado== RESULTADO_OK){
-                
-                //aca necesito que en memoria de usuario esté creada la función mem_usuario_crear_job(jid) o algo similar
+                bool ok_memoria = memoria_usuario_crear_job (jid);
+                if(!ok_memoria){
+                    
+                    //si falla al crear la tabla de paginas limpio instrucciones y aviso errorr
+                    instrucciones_eliminar_job(jid);
+                    resultado = RESULTADO_ERROR;
+                }
             }
             
             Paquete respuesta;
