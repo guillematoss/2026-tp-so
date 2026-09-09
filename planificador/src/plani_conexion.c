@@ -22,7 +22,7 @@ void conectar_con_modulos(void) {
     log_info(logger, "Conectado a STORAGE exitosamente");
 }
 
-static bool consultar_a_placa(Paquete *pedido, Paquete *respuesta) { //lucas(3/9): func aux para solicitar_crear_job_en_placa por las dudas
+bool consultar_a_placa(Paquete *pedido, Paquete *respuesta) { //lucas(3/9): func aux para solicitar_crear_job_en_placa por las dudas y para plani_memoria.c
     pthread_mutex_lock(&mutex_placa);
     enviar_paquete(socket_placa, pedido);
     bool llego = recibir_paquete(socket_placa, respuesta);

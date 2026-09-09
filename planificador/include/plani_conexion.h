@@ -13,5 +13,7 @@ void enviar_interrupcion_a_core(t_core_informacion *core);
 //~~~~~~~~ operaciones puntuales sobre la placa en si ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 bool solicitar_crear_job_en_placa(uint32_t jid, const char *archivo);
 void avisar_finalizacion_a_placa(uint32_t jid);
+//lucas(9/9): la exporto pq en plani_memoria la voy a usar para todos sus pedidos a la placa
+bool consultar_a_placa(Paquete *pedido, Paquete *respuesta);
 
 #endif

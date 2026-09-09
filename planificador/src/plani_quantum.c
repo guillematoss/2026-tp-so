@@ -20,8 +20,8 @@ static void *correr_quantum(void *argumento) {
     //o tmb pudo haber entrado otro job en ese mismo core (para evitar desalojar el JOB equipovado en si)
     t_core_informacion *core = core_por_id(datos->id_core);
     if (core != NULL && core->job_en_ejecucion != NULL && core->job_en_ejecucion->jid == datos->jid) {
-        //enviar_interrupcion_a_core(core);
         log_debug(logger, "Quantum vencido para el JID %u en el Core %u", datos->jid, datos->id_core);
+        enviar_interrupcion_a_core(core);
     }
     free(datos);
     return NULL;

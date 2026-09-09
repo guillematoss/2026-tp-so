@@ -24,6 +24,14 @@ typedef enum{
     RESPUESTA_INIT_JOB, //lucas(5/9): plani --> core
     OBTENER_INSTRUCCION, //Coore --> placa 
     ENVIAR_INSTRUCCION,  //Placa --> core
+    ASIGNAR_ESPACIO, //lucas(9/9): Plani --> placa
+    RESPUESTA_ASIGNAR_ESPACIO, //lucas(9/9): placa --> plani
+    LIBERAR_ESPACIO, //lucas(9/9): plani --> placa
+    RESPUESTA_LIBERAR_ESPACIO, //lucas(9/9): placa --> plani
+    SYSCALL_ALLOC, //lucas(9/9): core --> plani
+    RESPUESTA_ALLOC, //lucas(9/9): plani --> core
+    SYSCALL_FREE, //lucas(9/9): core --> plani
+    RESPUESTA_FREE, //lucas(9/9): plani --> core
 } op_code;
 
 //lucas(3/9): motivo por el que el core devuelve el job al planidicador

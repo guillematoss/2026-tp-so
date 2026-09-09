@@ -1,6 +1,7 @@
 #include "plani_syscalls.h"
 #include "plani_conexion.h"
 #include "plani_corto_plazo.h"
+#include "plani_memoria.h"
 
 //lucas(5/9): aux, todas mis respuestas al core arrancan con [resultado] xd
 static void responder_al_core(t_core_informacion *core, op_code codigo, uint32_t resultado, uint32_t dato_extra, bool con_extra) {
@@ -11,6 +12,17 @@ static void responder_al_core(t_core_informacion *core, op_code codigo, uint32_t
     enviar_a_core(core, &respuesta);
     liberar_paquete(&respuesta);
 }
+
+//lucas(9/9): segun pag 22, si no hay espacio "se le debera informar al Planificador para
+//que finalice el Job"
+static void finalizar_job_por_error(t_core_informacion *core, t_job *job, const char *motivo) {
+    cambiar_estado_job(job, ESTADO_EXIT);
+    log_fin_de_job(job, motivo);
+    avisar_finalizacion_a_placa(job->jid);
+    liberar_core(core);
+    destruir_job(job);
+}
+
 
 bool atender_operacion_de_core(t_core_informacion *core, uint32_t id_core, op_code operacion, Buffer *pedido) {
     switch (operacion) {
@@ -43,6 +55,47 @@ bool atender_operacion_de_core(t_core_informacion *core, uint32_t id_core, op_co
         free(archivo);
 
         responder_al_core(core, RESPUESTA_INIT_JOB, RESULTADO_OK, jid_del_hijo, true); //lucas(5/9): le dedico una func aux para que sea mas legible
+        break;
+    }
+    //lucas(9/9): ALLOC no bloquea: se lo derivo a la placa y le contesto al core enseguida xd
+    case SYSCALL_ALLOC: {
+        uint32_t jid = buffer_leer_uint32(pedido);
+        uint32_t tamanio = buffer_leer_uint32(pedido);
+        t_job *job = core->job_en_ejecucion;
+        if (job != NULL) job->estadisticas.cantidad_total_syscalls++;
+        log_info(logger, "## (%u) - Solicitó syscall: ALLOC", jid);
+
+        uint32_t direccion_logica = 0;
+        resultado_operacion resultado = pedir_asignacion_de_espacio(jid, tamanio, &direccion_logica);
+
+        if (resultado == RESULTADO_SIN_ESPACIO) {
+            log_error(logger, "(%u) ALLOC sin espacio en el offload: se finaliza el job", jid);
+            responder_al_core(core, RESPUESTA_ALLOC, resultado, 0, true); //lucas(9/9): important6e avisarle, igual en el diagrama lo dejo claro
+            if (job != NULL) finalizar_job_por_error(core, job, "SIN_ESPACIO");
+            break;
+        }
+
+        //lucas(9/9): para la estadistica de memoria maxima
+        if (job != NULL && resultado == RESULTADO_OK) registrar_asignacion_de_memoria(job, tamanio);
+        responder_al_core(core, RESPUESTA_ALLOC, resultado, direccion_logica, true);
+        break;
+    }
+
+    case SYSCALL_FREE: {
+        uint32_t jid = buffer_leer_uint32(pedido);
+        uint32_t direccion_logica = buffer_leer_uint32(pedido);
+        t_job *job = core->job_en_ejecucion;
+        if (job != NULL) job->estadisticas.cantidad_total_syscalls++;
+        log_info(logger, "## (%u) - Solicitó syscall: FREE", jid);
+
+        uint32_t bytes_liberados = 0;
+        resultado_operacion resultado = pedir_liberacion_de_espacio(jid, direccion_logica, &bytes_liberados);
+
+        //lucas(9/9): descuento de la memoria actual lo que la placa me dice que libero
+        if (job != NULL && resultado == RESULTADO_OK)
+            job->estadisticas.memoria_actual -= bytes_liberados;
+
+        responder_al_core(core, RESPUESTA_FREE, resultado, 0, false);
         break;
     }
 
