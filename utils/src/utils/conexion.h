@@ -32,6 +32,8 @@ typedef enum{
     RESPUESTA_ALLOC, //lucas(9/9): plani --> core
     SYSCALL_FREE, //lucas(9/9): core --> plani
     RESPUESTA_FREE, //lucas(9/9): plani --> core
+    CARGAR_PAGINA, //lucas(9/9): plani --> placa
+    RESPUESTA_CARGAR_PAGINA, //lucas(9/9): placa --> plani
 } op_code;
 
 //lucas(3/9): motivo por el que el core devuelve el job al planidicador

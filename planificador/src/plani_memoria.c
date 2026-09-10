@@ -36,3 +36,18 @@ resultado_operacion pedir_liberacion_de_espacio(uint32_t jid, uint32_t direccion
     liberar_paquete(&respuesta);
     return resultado;
 }
+
+resultado_operacion pedir_carga_de_pagina(uint32_t jid, uint32_t numero_de_pagina) {
+    Paquete pedido, respuesta;
+    crear_paquete(&pedido, CARGAR_PAGINA);
+    buffer_agregar_uint32(&pedido.payload, jid);
+    buffer_agregar_uint32(&pedido.payload, numero_de_pagina);
+    if (!consultar_a_placa(&pedido, &respuesta)) {
+        liberar_paquete(&respuesta);
+        return RESULTADO_ERROR;
+    }
+
+    resultado_operacion resultado = buffer_leer_uint32(&respuesta.payload);
+    liberar_paquete(&respuesta);
+    return resultado;
+}

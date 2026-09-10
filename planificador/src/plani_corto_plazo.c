@@ -3,6 +3,12 @@
 #include "plani_conexion.h"
 #include "plani_algoritmo.h"
 #include "plani_quantum.h"
+#include "plani_memoria.h"
+
+typedef struct {
+    uint32_t jid;
+    uint32_t numero_de_pagina;
+} t_datos_de_page_fault;
 
 void asignar_job_a_core(t_core_informacion *core, t_job *job) {
     core->job_en_ejecucion = job;
@@ -18,8 +24,64 @@ void asignar_job_a_core(t_core_informacion *core, t_job *job) {
     arrancar_quantum_si_corresponde(core->id_core, job->jid);
 }
 
+//~~~~~~~~~~~~~~~~~~~~~+ AUX sobre el manejo de los bloqueos ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+//no se si dedicarle su archivo propiop, siento que se va a volver muy verboso 
+
+//lucas(9/9): mandar el job a BLOCK, el que llama se encarga de liberar el core si corresponde
+void bloquear_job(t_job *job) {
+    cambiar_estado_job(job, ESTADO_BLOCK);
+    agregar_a_block(job);
+}
+
+//lucas(9/9): si el job ya no esta en BLOCK es que lo finalizaron mientras esperabamos, no hago nada xd
+void desbloquear_job_a_ready(uint32_t jid) {
+    t_job *job = sacar_de_block(jid);
+    if (job == NULL) return;
+    cambiar_estado_job(job, ESTADO_READY);
+    agregar_a_ready(job);
+}
+
+void finalizar_job_bloqueado(uint32_t jid, const char *motivo) {
+    t_job *job = sacar_de_block(jid);
+    if (job == NULL) return;
+    cambiar_estado_job(job, ESTADO_EXIT);
+    log_fin_de_job(job, motivo);
+    avisar_finalizacion_a_placa(job->jid);
+    destruir_job(job);
+}
+//~~~~~~~~~~~~~~~~~~~ PAGE FAULT~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+//lucas(9/9): segun pag 11 se debe bloquar job y solicitar a placa carga de pag indicada, una vez cargada, pasa a estad ready
+
+static void *resolver_page_fault(void *argumento) {
+    t_datos_de_page_fault *datos = argumento;
+    resultado_operacion resultado = pedir_carga_de_pagina(datos->jid, datos->numero_de_pagina);
+
+    if (resultado != RESULTADO_OK) {
+        log_error(logger, "(%u) no se pudo cargar la pagina %u: se finaliza el Job", datos->jid, datos->numero_de_pagina);
+        finalizar_job_bloqueado(datos->jid, "ERROR_DE_MEMORIA");
+    } else {
+        desbloquear_job_a_ready(datos->jid);
+    }
+    free(datos);
+    return NULL;
+}
+
+static void bloquear_por_page_fault(t_job *job, uint32_t numero_de_pagina) {
+    job->estadisticas.cantidad_total_page_faults++;
+    bloquear_job(job);
+
+    t_datos_de_page_fault *datos = malloc(sizeof(t_datos_de_page_fault));
+    datos->jid = job->jid;
+    datos->numero_de_pagina = numero_de_pagina;
+
+    pthread_t hilo;
+    pthread_create(&hilo, NULL, resolver_page_fault, datos);
+    pthread_detach(hilo);
+}
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
 //lucas(4/9): aux para la parte de las syscalls de como tratar la devolucion ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-void manejar_devolucion(uint32_t id_core, t_job *job, uint32_t motivo, t_registros *contexto) {
+void manejar_devolucion(uint32_t id_core, t_job *job, uint32_t motivo, t_registros *contexto, uint32_t numero_de_pagina) {
     t_core_informacion *core = core_por_id(id_core);
     job->contexto = *contexto;//lucas(4/9): IMPORTANTE guardar el contexto actualizaado
     cerrar_rafaga(job);
@@ -39,7 +101,9 @@ void manejar_devolucion(uint32_t id_core, t_job *job, uint32_t motivo, t_registr
         agregar_a_ready(job);
         break;
 
-    //case MOTIVO_PAGE_FAULT pendiente.....
+    case MOTIVO_PAGE_FAULT:
+        bloquear_por_page_fault(job, numero_de_pagina);
+        break;
 
     default:
         log_warning(logger, "Motivo de devolucion desconocido: %u", motivo);

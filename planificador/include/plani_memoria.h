@@ -6,5 +6,7 @@
 
 resultado_operacion pedir_asignacion_de_espacio(uint32_t jid, uint32_t tamanio, uint32_t *direccion_logica);
 resultado_operacion pedir_liberacion_de_espacio(uint32_t jid, uint32_t direccion_logica, uint32_t *bytes_liberados);
+//lucas(9/9):cuando un core informa page fault le pido a la placa que cargue la pagina
+resultado_operacion pedir_carga_de_pagina(uint32_t jid, uint32_t numero_de_pagina);
 
 #endif
