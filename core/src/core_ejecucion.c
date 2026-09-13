@@ -1,19 +1,24 @@
 #include "core_ejecucion.h"
 #include "core_base.h"
 
-
 uint32_t jid_actual;
 t_registros registros;
 
+bool hay_interrupcion;
+
 
 void iniciar_ejecucion() {
+
+    pthread_t hilo_interrupciones;
+    pthread_create(&hilo_interrupciones, NULL, escuchar_interrupciones, NULL);
+    pthread_detach(hilo_interrupciones);
+
     while(1){
         if(!esperar_jid()) {
             break;
         }
 
         ciclo_de_instruccion();
-        enviar_contexto_actualizado();
     }
 }
 
@@ -36,11 +41,11 @@ int esperar_jid() {
     return jid_actual;
 }
 
-void enviar_contexto_actualizado() {
+void enviar_contexto_actualizado(motivo_devolucion motivo) {
     Paquete paquete;
     paquete.codigo_operacion = DEVOLVER_JOB;
     buffer_agregar_uint32(&paquete.payload, jid_actual);
-    buffer_agregar_uint32(&paquete.payload, MOTIVO_EXIT);
+    buffer_agregar_uint32(&paquete.payload, motivo);
     
     buffer_agregar_registros(&paquete.payload, &registros);
 
@@ -50,19 +55,26 @@ void enviar_contexto_actualizado() {
 }
 
 void ciclo_de_instruccion() {
-  int job_ejecutando = 1;
+  t_estado_ejecucion estado;
+  estado.job_ejecutando = true;
+  
 
-  while (job_ejecutando) {
+  while (estado.job_ejecutando) {
     char *instruccion = fetch();
-    
     t_instruccion instruccion_decodificada = decode(instruccion);
+    free(instruccion);
 
-    execute(instruccion_decodificada, &job_ejecutando);
+    execute(instruccion_decodificada, &estado);
 
-    if (job_ejecutando) {
-      //check_interrupt(jid_actual, &job_ejecutando);
+    list_destroy_and_destroy_elements(instruccion_decodificada.parametros, free);
+
+    if (estado.job_ejecutando) {
+      check_interrupt(&estado);
     }
   }
+
+  enviar_contexto_actualizado(estado.motivo);
+
 }
 
 char* fetch() { 
@@ -135,7 +147,7 @@ t_op string_a_operacion(char *opcode) {
     return OP_EXIT;
 }
 
-void execute(t_instruccion instruccion, int *job_ejecutando) {
+void execute(t_instruccion instruccion, t_estado_ejecucion *estado) {
   switch (instruccion.operacion) {
     case OP_NOOP: {
       log_instruccion_ejecutada("NOOP", instruccion);
@@ -144,8 +156,9 @@ void execute(t_instruccion instruccion, int *job_ejecutando) {
     }
     case OP_EXIT: {
       log_instruccion_ejecutada("EXIT", instruccion);
-      job_ejecutando = 0;
       registros.pc++;
+      estado->job_ejecutando = false;
+      estado->motivo = MOTIVO_EXIT;
       break;
     }
     case OP_SET: {
@@ -222,11 +235,30 @@ void execute(t_instruccion instruccion, int *job_ejecutando) {
   }
 }
 
-void check_interrupt() {
-
+void check_interrupt(t_estado_ejecucion *estado) {
+  if(hay_interrupcion) {
+    estado->job_ejecutando = false;
+    estado->motivo= MOTIVO_FIN_QUANTUM; 
+  }
 }
 
 
+void *escuchar_interrupciones(void *arg) {
+    while (1) {
+       op_code cod = recibir_codigo(socket_interrupt);
+       if(cod == INTERRUPCION) {
+        log_info(logger, "## Interrupción recibida");
+        hay_interrupcion = true;
+       } else {
+        log_info(logger, "## Codigo recibido = %d", cod);
+        log_error(logger, "## Se desconectó el socket de Interrupciones");
+        break;
+       }
+    }
+    return NULL;
+}
+
+//FUNCIONES AUXILIARES
 char *parametros_a_string(t_list *parametros) {
     char *resultado = string_new();
 
