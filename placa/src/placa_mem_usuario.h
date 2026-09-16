@@ -6,4 +6,14 @@
 void memoria_usuario_inicializar(void); //antes de acptar conexiones
 void memoria_usuario_destruir(void);
 bool memoria_usuario_crear_job(uint32_t jid);
+
+resultado_operacion memoria_usuario_asignar_espacio(uint32_t jid, uint32_t tamanio, uint32_t *direccion_logica_resultado);
+resultado_operacion memoria_usuario_liberar_espacio(uint32_t jid, uint32_t direccion_logica);
+
+/*
+devuelve MARCO_OK y en *marco_resultado el número de marco, si la página está residente (y la deja LOCKEADA)
+devuelve MARCO_PAGE_FAULT si no esta residente (no toca *marco_resultado)   */
+resultado_marco memoria_usuario_obtener_marco(uint32_t jid, uint32_t nro_pagina, uint32_t *marco_resultado);
+
+
 #endif

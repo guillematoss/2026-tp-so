@@ -1,17 +1,27 @@
 #include "placa_mem_usuario.h"
+#include "placa_offload.h"
 #include <commons/collections/dictionary.h>
+#include <commons/collections/list.h>
 
 // Una entrada de la tabla de páginas de un Job.
 typedef struct {
     bool presente;   //si esta cargada en algún marco
     uint32_t marco;  //válido si esta presente
     bool lockeada;   //mientras un Core/Syscall la usa
+    uint32_t slot_offload; //donde esta respaldada esta pag en el offload
 } t_pagina;
+
+typedef struct {
+    uint32_t pagina_inicio;
+    uint32_t cantidad_paginas;
+    uint32_t tamanio_bytes;
+} t_bloque;
 
 // La tabla de páginas de un Job
 typedef struct {
     uint32_t cantidad_paginas; //cuantas páginas tiene reservadas el job
     t_pagina *paginas;
+    t_list *bloques; //lista de t_bloque* que representan los bloques de memoria reservados por el job
 } t_tabla_paginas;
 
 typedef struct {
@@ -43,6 +53,7 @@ static char *clave_de(uint32_t jid) {
 
 static void destruir_tabla_paginas(void *tabla_void) {
     t_tabla_paginas *tabla = (t_tabla_paginas *)tabla_void;
+    list_destroy_and_destroy_elements(tabla->bloques, free);
     free(tabla->paginas); //ok liberar NULL si el job no reservo nada
     free(tabla);
 }
@@ -63,8 +74,7 @@ void memoria_usuario_inicializar(void) {
     tablas_por_job = dictionary_create();
     pthread_mutex_init(&mutex_memoria, NULL);
 
-    log_info(logger, "Memoria de Usuario inicializada: %u bytes, %u marcos de %u bytes",
-              tam_memoria, cant_marcos, tam_pagina);
+    log_info(logger, "Memoria de Usuario inicializada: %u bytes, %u marcos de %u bytes",  tam_memoria, cant_marcos, tam_pagina);
 }
 
 void memoria_usuario_destruir(void) {
@@ -92,6 +102,7 @@ bool memoria_usuario_crear_job(uint32_t jid){
     t_tabla_paginas *tabla = malloc(sizeof(t_tabla_paginas));
     tabla->cantidad_paginas = 0;
     tabla->paginas = NULL;
+    tabla->bloques = list_create(); //inicializo la lista de bloques vacía
 
     dictionary_put(tablas_por_job, clave, tabla);
     pthread_mutex_unlock(&mutex_memoria);
@@ -99,4 +110,167 @@ bool memoria_usuario_crear_job(uint32_t jid){
 
     log_debug(logger, "JID:  %u - Tabla de paginas inicializada", jid);
     return true;
+}
+
+
+
+resultado_operacion memoria_usuario_asignar_espacio(uint32_t jid, uint32_t tamanio, uint32_t *direccion_logica_resultado) {
+    if (tamanio == 0) {
+        log_warning(logger, "JID: %u - ASIGNAR - tamaño inválido (0)", jid);
+        return RESULTADO_ERROR;
+    }
+
+    char *clave = clave_de(jid);
+    uint32_t cantidad_paginas_nuevas = (tamanio + tam_pagina - 1) / tam_pagina;
+
+    pthread_mutex_lock(&mutex_memoria);
+
+    t_tabla_paginas *tabla = dictionary_get(tablas_por_job, clave);
+    free(clave);
+
+    if (tabla == NULL) {
+        pthread_mutex_unlock(&mutex_memoria);
+        log_warning(logger, "JID: %u - ASIGNAR - el Job no existe", jid);
+        return RESULTADO_NO_EXISTE;
+    }
+
+    uint32_t *slots_nuevos = malloc(sizeof(uint32_t) * cantidad_paginas_nuevas);
+    if (!offload_reservar_paginas(jid, cantidad_paginas_nuevas, slots_nuevos)) {
+        pthread_mutex_unlock(&mutex_memoria);
+        free(slots_nuevos);
+        return RESULTADO_SIN_ESPACIO;
+    }
+
+    uint32_t pagina_inicio = tabla->cantidad_paginas;
+    t_pagina *nuevo_arreglo = realloc(tabla->paginas, sizeof(t_pagina) * (tabla->cantidad_paginas + cantidad_paginas_nuevas));
+
+    if (nuevo_arreglo == NULL) {
+        pthread_mutex_unlock(&mutex_memoria);
+        offload_liberar_paginas(jid, slots_nuevos, cantidad_paginas_nuevas);
+        free(slots_nuevos);
+        log_error(logger, "JID: %u - ASIGNAR - malloc/realloc falló", jid);
+        return RESULTADO_ERROR;
+    }
+    tabla->paginas = nuevo_arreglo;
+
+    for (uint32_t i = 0; i < cantidad_paginas_nuevas; i++) {
+        tabla->paginas[pagina_inicio + i].presente = false;
+        tabla->paginas[pagina_inicio + i].marco = 0;
+        tabla->paginas[pagina_inicio + i].lockeada = false;
+        tabla->paginas[pagina_inicio + i].slot_offload = slots_nuevos[i];
+    }
+    tabla->cantidad_paginas += cantidad_paginas_nuevas;
+    free(slots_nuevos);
+
+    t_bloque *bloque = malloc(sizeof(t_bloque));
+    bloque->pagina_inicio = pagina_inicio;
+    bloque->cantidad_paginas = cantidad_paginas_nuevas;
+    bloque->tamanio_bytes = tamanio;
+    list_add(tabla->bloques, bloque);
+
+    pthread_mutex_unlock(&mutex_memoria);
+
+    uint32_t direccion_logica = pagina_inicio * tam_pagina;
+    *direccion_logica_resultado = direccion_logica;
+
+    log_info(logger, "## JID: %u - Asignación - Dirección Lógica: %u - Tamaño: %u", jid, direccion_logica, tamanio);
+
+    return RESULTADO_OK;
+}
+
+resultado_operacion memoria_usuario_liberar_espacio(uint32_t jid, uint32_t direccion_logica) {
+    if (direccion_logica % tam_pagina != 0) {
+        log_warning(logger, "JID: %u - LIBERAR - Dirección Lógica %u no está alineada a página", jid, direccion_logica);
+        return RESULTADO_ERROR;
+    }
+
+    char *clave = clave_de(jid);
+    pthread_mutex_lock(&mutex_memoria);
+
+    t_tabla_paginas *tabla = dictionary_get(tablas_por_job, clave);
+    free(clave);
+
+    if (tabla == NULL) {
+        pthread_mutex_unlock(&mutex_memoria);
+        log_warning(logger, "JID: %u - LIBERAR - el Job no existe", jid);
+        return RESULTADO_NO_EXISTE;
+    }
+
+    uint32_t pagina_inicio_buscada = direccion_logica / tam_pagina;
+    t_bloque *bloque_encontrado = NULL;
+    int index_encontrado = -1;
+
+    for (int i = 0; i < list_size(tabla->bloques); i++) {
+        t_bloque *b = list_get(tabla->bloques, i);
+        if (b->pagina_inicio == pagina_inicio_buscada) {
+            bloque_encontrado = b;
+            index_encontrado = i;
+            break;
+        }
+    }
+
+    if (bloque_encontrado == NULL) {
+        pthread_mutex_unlock(&mutex_memoria);
+        log_warning(logger, "JID: %u - LIBERAR - no existe asignación en Dirección Lógica %u", jid, direccion_logica);
+        return RESULTADO_NO_EXISTE;
+    }
+
+    uint32_t cantidad_paginas_liberadas = bloque_encontrado->cantidad_paginas;
+    uint32_t tamanio_original = bloque_encontrado->tamanio_bytes;
+    uint32_t *slots_a_liberar = malloc(sizeof(uint32_t) * cantidad_paginas_liberadas);
+
+    for (uint32_t i = 0; i < cantidad_paginas_liberadas; i++) {
+        t_pagina *pagina = &tabla->paginas[bloque_encontrado->pagina_inicio + i];
+        slots_a_liberar[i] = pagina->slot_offload;
+        if (pagina->presente) {
+            marcos[pagina->marco].ocupado = false;
+            pagina->presente = false;
+        }
+    }
+
+    list_remove(tabla->bloques, index_encontrado);
+    free(bloque_encontrado);
+
+    pthread_mutex_unlock(&mutex_memoria);
+
+    offload_liberar_paginas(jid, slots_a_liberar, cantidad_paginas_liberadas);
+    free(slots_a_liberar);
+  
+    log_info(logger, "## JID: %u - Liberación - Dirección Lógica: %u - Tamaño: %u", jid, direccion_logica, tamanio_original);
+
+    return RESULTADO_OK;
+}
+
+resultado_marco memoria_usuario_obtener_marco(uint32_t jid, uint32_t nro_pagina, uint32_t *marco_resultado) {
+    char *clave = clave_de(jid);
+
+    pthread_mutex_lock(&mutex_memoria);
+
+    t_tabla_paginas *tabla = dictionary_get(tablas_por_job, clave);
+    free(clave);
+
+    if (tabla == NULL || nro_pagina >= tabla->cantidad_paginas) {
+        pthread_mutex_unlock(&mutex_memoria);
+
+        //Si por x motivo CORE pide una pagina que el JOB no reservo --> PF y queda loggeado como error
+        log_error(logger, "JID: %u - OBTENER_MARCO - Job inexistente o página %u fuera de rango", jid, nro_pagina);
+        return MARCO_PAGE_FAULT;
+    }
+
+    t_pagina *pagina = &tabla->paginas[nro_pagina];
+
+    if (!pagina->presente) {
+        pthread_mutex_unlock(&mutex_memoria);
+        return MARCO_PAGE_FAULT;
+    }
+
+    pagina->lockeada = true;
+    *marco_resultado = pagina->marco;
+
+    pthread_mutex_unlock(&mutex_memoria);
+
+    log_debug(logger, "JID: %u - OBTENER_MARCO - Página %u - Marco %u (lockeada)",
+               jid, nro_pagina, pagina->marco);
+
+    return MARCO_OK;
 }
