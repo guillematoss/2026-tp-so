@@ -36,6 +36,7 @@ typedef enum{
     RESPUESTA_CARGAR_PAGINA, //lucas(9/9): placa --> plani
     OBTENER_MARCO, //melanie(11/9): core --> placa
     RESPUESTA_OBTENER_MARCO, //melanie(11/9): placa --> core
+    INFORMAR_TAM, //melanie(16/9): placa --> core
 } op_code;
 
 //lucas(3/9): motivo por el que el core devuelve el job al planidicador
