@@ -15,5 +15,7 @@ devuelve MARCO_OK y en *marco_resultado el número de marco, si la página está
 devuelve MARCO_PAGE_FAULT si no esta residente (no toca *marco_resultado)   */
 resultado_marco memoria_usuario_obtener_marco(uint32_t jid, uint32_t nro_pagina, uint32_t *marco_resultado);
 
+// Getter solo lectura, para el que necesite saber TAM_PAGINA
+uint32_t memoria_usuario_obtener_tam_pagina(void);
 
 #endif

@@ -278,3 +278,7 @@ resultado_marco memoria_usuario_obtener_marco(uint32_t jid, uint32_t nro_pagina,
 
     return MARCO_OK;
 }
+
+uint32_t memoria_usuario_obtener_tam_pagina(void) {
+    return tam_pagina;
+}
