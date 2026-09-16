@@ -8,7 +8,7 @@ void memoria_usuario_destruir(void);
 bool memoria_usuario_crear_job(uint32_t jid);
 
 resultado_operacion memoria_usuario_asignar_espacio(uint32_t jid, uint32_t tamanio, uint32_t *direccion_logica_resultado);
-resultado_operacion memoria_usuario_liberar_espacio(uint32_t jid, uint32_t direccion_logica);
+resultado_operacion memoria_usuario_liberar_espacio(uint32_t jid, uint32_t direccion_logica, uint32_t *bytes_liberados);
 
 /*
 devuelve MARCO_OK y en *marco_resultado el número de marco, si la página está residente (y la deja LOCKEADA)

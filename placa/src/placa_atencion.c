@@ -152,6 +152,47 @@ static void despachar_operacion(int socket, Paquete *paquete, const char *origen
             break;
         }
 
+        case ASIGNAR_ESPACIO: {
+
+            uint32_t jid = buffer_leer_uint32(&paquete->payload);
+            uint32_t tamanio = buffer_leer_uint32(&paquete->payload);
+
+            log_debug(logger, "Solicitud ASIGNAR_ESPACIO de %s: JID %u, Tamaño %u bytes", origen, jid, tamanio);
+
+            uint32_t direccion_logica = 0;
+            resultado_operacion resultado = memoria_usuario_asignar_espacio(jid, tamanio, &direccion_logica);
+
+            Paquete respuesta;
+            crear_paquete(&respuesta, RESPUESTA_ASIGNAR_ESPACIO);
+            buffer_agregar_uint32(&respuesta.payload, (uint32_t)resultado);
+            buffer_agregar_uint32(&respuesta.payload, direccion_logica);
+
+            enviar_paquete(socket, &respuesta);
+            liberar_paquete(&respuesta);
+            break;
+        }
+
+        case LIBERAR_ESPACIO:{
+
+            uint32_t jid = buffer_leer_uint32(&paquete->payload);
+            uint32_t direccion_logica = buffer_leer_uint32(&paquete->payload);
+
+            log_debug(logger, "Solicitud LIBERAR_ESPACIO de %s: JID %u, Dir Logica %u", origen, jid, direccion_logica);
+
+            uint32_t bytes_liberados = 0;
+            resultado_operacion resultado = memoria_usuario_liberar_espacio(jid, direccion_logica, &bytes_liberados);
+
+            Paquete respuesta;
+            crear_paquete(&respuesta, RESPUESTA_LIBERAR_ESPACIO);
+            buffer_agregar_uint32(&respuesta.payload, (uint32_t)resultado);
+            buffer_agregar_uint32(&respuesta.payload, bytes_liberados);
+
+            enviar_paquete(socket, &respuesta);
+            liberar_paquete(&respuesta);
+            break;
+
+        }
+
         default:
             log_warning(logger, "%s mandó un op_code desconocido: %d", origen, paquete->codigo_operacion);
             break;

@@ -178,7 +178,7 @@ resultado_operacion memoria_usuario_asignar_espacio(uint32_t jid, uint32_t taman
     return RESULTADO_OK;
 }
 
-resultado_operacion memoria_usuario_liberar_espacio(uint32_t jid, uint32_t direccion_logica) {
+resultado_operacion memoria_usuario_liberar_espacio(uint32_t jid, uint32_t direccion_logica, uint32_t *bytes_liberados) {
     if (direccion_logica % tam_pagina != 0) {
         log_warning(logger, "JID: %u - LIBERAR - Dirección Lógica %u no está alineada a página", jid, direccion_logica);
         return RESULTADO_ERROR;
@@ -237,6 +237,10 @@ resultado_operacion memoria_usuario_liberar_espacio(uint32_t jid, uint32_t direc
     free(slots_a_liberar);
   
     log_info(logger, "## JID: %u - Liberación - Dirección Lógica: %u - Tamaño: %u", jid, direccion_logica, tamanio_original);
+
+    if(bytes_liberados != NULL){
+        *bytes_liberados = tamanio_original; //agregue que devuelva los bytes  que fueron liberados para poder pasarlos al planificador
+    }
 
     return RESULTADO_OK;
 }
