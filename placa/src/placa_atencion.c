@@ -41,6 +41,15 @@ void *atender_conexion(void *arg) {
             
             enviar_codigo(socket_cliente, HANDSHAKE_OK);
             liberar_paquete(&handshake);
+
+            uint32_t tam_pagina = memoria_usuario_obtener_tam_pagina();
+            Paquete paquete_tam;
+            crear_paquete(&paquete_tam, INFORMAR_TAM);
+            buffer_agregar_uint32(&paquete_tam.payload,tam_pagina);
+            enviar_paquete(socket_cliente, &paquete_tam);
+            liberar_paquete(&paquete_tam);
+
+            log_debug(logger, "Tamaño de pagina informado al core %u: %u bytes", id_core, tam_pagina);
             
             
             atender_core(socket_cliente, id_core);
