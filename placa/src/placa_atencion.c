@@ -202,6 +202,27 @@ static void despachar_operacion(int socket, Paquete *paquete, const char *origen
 
         }
 
+        case OBTENER_MARCO: {
+
+            uint32_t jid = buffer_leer_uint32(&paquete->payload);
+            uint32_t nro_pagina = buffer_leer_uint32(&paquete->payload);
+
+            log_debug(logger, "Solicitud OBTENER_MARCO de %s: JID %u, Página %u", origen, jid, nro_pagina);
+
+            uint32_t marco = 0;
+            resultado_marco res = memoria_usuario_obtener_marco(jid, nro_pagina, &marco);
+
+            Paquete respuesta;
+            crear_paquete(&respuesta, RESPUESTA_OBTENER_MARCO);
+            buffer_agregar_uint32(&respuesta.payload, (uint32_t)res);
+            buffer_agregar_uint32(&respuesta.payload, marco);
+
+            enviar_paquete(socket, &respuesta);
+            liberar_paquete(&respuesta);
+            break;
+
+        }
+
         default:
             log_warning(logger, "%s mandó un op_code desconocido: %d", origen, paquete->codigo_operacion);
             break;
