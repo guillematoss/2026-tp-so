@@ -1,5 +1,4 @@
 #include "core_ejecucion.h"
-#include "core_base.h"
 
 uint32_t jid_actual;
 t_registros registros;
@@ -61,10 +60,12 @@ void ciclo_de_instruccion() {
 
   while (estado.job_ejecutando) {
     char *instruccion = fetch();
-    t_instruccion instruccion_decodificada = decode(instruccion);
+    t_instruccion instruccion_decodificada = decode(instruccion, &estado);
     free(instruccion);
 
-    execute(instruccion_decodificada, &estado);
+    t_traduccion_instruccion *traduccion = validar_y_ejecutar_mmu(&instruccion_decodificada, &estado);
+
+    execute(instruccion_decodificada, traduccion, &estado);
 
     list_destroy_and_destroy_elements(instruccion_decodificada.parametros, free);
 
@@ -105,7 +106,7 @@ char* fetch() {
   return instruccion;
 }
 
-t_instruccion decode(char *instruccion) {
+t_instruccion decode(char *instruccion, t_estado_ejecucion *estado) {
   t_instruccion instruccion_decodificada;
 
   char **tokens = string_split(instruccion, " ");
@@ -119,35 +120,11 @@ t_instruccion decode(char *instruccion) {
   }
 
   string_array_destroy(tokens);
-
+  
   return instruccion_decodificada;
 }
 
-t_op string_a_operacion(char *opcode) {
-    if (strcmp(opcode, "NOOP") == 0) return OP_NOOP;
-    if (strcmp(opcode, "EXIT") == 0) return OP_EXIT;
-    if (strcmp(opcode, "SET") == 0) return OP_SET;
-    if (strcmp(opcode, "SUM") == 0) return OP_SUM;
-    if (strcmp(opcode, "SUB") == 0) return OP_SUB;
-    if (strcmp(opcode, "JNZ") == 0) return OP_JNZ;
-    if (strcmp(opcode, "FORWARD") == 0) return OP_FORWARD;
-    if (strcmp(opcode, "BACKWARD") == 0) return OP_BACKWARD;
-    if (strcmp(opcode, "UPDATE") == 0) return OP_UPDATE;
-    if (strcmp(opcode, "ALLOC") == 0) return OP_ALLOC;
-    if (strcmp(opcode, "FREE") == 0) return OP_FREE;
-    if (strcmp(opcode, "LOAD_BATCH") == 0) return OP_LOAD_BATCH;
-    if (strcmp(opcode, "LABEL") == 0) return OP_LABEL;
-    if (strcmp(opcode, "REPORT") == 0) return OP_REPORT;
-    if (strcmp(opcode, "SAVE_CHECKPOINT") == 0) return OP_SAVE_CHECKPOINT;
-    if (strcmp(opcode, "LOAD_CHECKPOINT") == 0) return OP_LOAD_CHECKPOINT;
-    if (strcmp(opcode, "DELETE_CHECKPOINT") == 0) return OP_DELETE_CHECKPOINT;
-    if (strcmp(opcode, "INIT_JOB") == 0) return OP_INIT_JOB;
-
-    log_error(logger, "## Operacion desconocida: %s", opcode);
-    return OP_EXIT;
-}
-
-void execute(t_instruccion instruccion, t_estado_ejecucion *estado) {
+void execute(t_instruccion instruccion, t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado) {
   switch (instruccion.operacion) {
     case OP_NOOP: {
       log_instruccion_ejecutada("NOOP", instruccion);
@@ -259,6 +236,32 @@ void *escuchar_interrupciones(void *arg) {
 }
 
 //FUNCIONES AUXILIARES
+
+t_op string_a_operacion(char *opcode) {
+    if (strcmp(opcode, "NOOP") == 0) return OP_NOOP;
+    if (strcmp(opcode, "EXIT") == 0) return OP_EXIT;
+    if (strcmp(opcode, "SET") == 0) return OP_SET;
+    if (strcmp(opcode, "SUM") == 0) return OP_SUM;
+    if (strcmp(opcode, "SUB") == 0) return OP_SUB;
+    if (strcmp(opcode, "JNZ") == 0) return OP_JNZ;
+    if (strcmp(opcode, "FORWARD") == 0) return OP_FORWARD;
+    if (strcmp(opcode, "BACKWARD") == 0) return OP_BACKWARD;
+    if (strcmp(opcode, "UPDATE") == 0) return OP_UPDATE;
+    if (strcmp(opcode, "ALLOC") == 0) return OP_ALLOC;
+    if (strcmp(opcode, "FREE") == 0) return OP_FREE;
+    if (strcmp(opcode, "LOAD_BATCH") == 0) return OP_LOAD_BATCH;
+    if (strcmp(opcode, "LABEL") == 0) return OP_LABEL;
+    if (strcmp(opcode, "REPORT") == 0) return OP_REPORT;
+    if (strcmp(opcode, "SAVE_CHECKPOINT") == 0) return OP_SAVE_CHECKPOINT;
+    if (strcmp(opcode, "LOAD_CHECKPOINT") == 0) return OP_LOAD_CHECKPOINT;
+    if (strcmp(opcode, "DELETE_CHECKPOINT") == 0) return OP_DELETE_CHECKPOINT;
+    if (strcmp(opcode, "INIT_JOB") == 0) return OP_INIT_JOB;
+
+    log_error(logger, "## Operacion desconocida: %s", opcode);
+    return OP_EXIT;
+}
+
+
 char *parametros_a_string(t_list *parametros) {
     char *resultado = string_new();
 

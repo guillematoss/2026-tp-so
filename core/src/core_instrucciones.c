@@ -1,5 +1,4 @@
 #include "core_instrucciones.h"
-#include "core_base.h"
 #include "core_ejecucion.h"
 
 void op_init_job(t_list *parametros) {
