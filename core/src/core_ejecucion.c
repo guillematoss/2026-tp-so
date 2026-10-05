@@ -42,7 +42,7 @@ bool esperar_jid() {
 
 void enviar_contexto_actualizado(motivo_devolucion motivo) {
     Paquete paquete;
-    paquete.codigo_operacion = DEVOLVER_JOB;
+    crear_paquete(&paquete, DEVOLVER_JOB);
     buffer_agregar_uint32(&paquete.payload, jid_actual);
     buffer_agregar_uint32(&paquete.payload, motivo);
     
@@ -65,8 +65,9 @@ void ciclo_de_instruccion() {
 
     t_traduccion_instruccion *traduccion = validar_y_ejecutar_mmu(&instruccion_decodificada, &estado);
 
-
-    execute(instruccion_decodificada, traduccion, &estado);
+    if(estado.job_ejecutando) {
+        execute(instruccion_decodificada, traduccion, &estado);
+    }
 
     list_destroy_and_destroy_elements(instruccion_decodificada.parametros, free);
 
