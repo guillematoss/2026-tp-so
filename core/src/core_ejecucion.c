@@ -21,13 +21,13 @@ void iniciar_ejecucion() {
     }
 }
 
-int esperar_jid() {
+bool esperar_jid() {
 
     Paquete paquete;
     if(!recibir_paquete(socket_plani, &paquete)) {
       log_error(logger, "## Error al recibir JID");
       liberar_paquete(&paquete);
-      return -1;
+      return false;
     }
     
     
@@ -37,7 +37,7 @@ int esperar_jid() {
 
     liberar_paquete(&paquete);
 
-    return jid_actual;
+    return true;
 }
 
 void enviar_contexto_actualizado(motivo_devolucion motivo) {
@@ -57,13 +57,14 @@ void ciclo_de_instruccion() {
   t_estado_ejecucion estado;
   estado.job_ejecutando = true;
   
-
   while (estado.job_ejecutando) {
     char *instruccion = fetch();
+
     t_instruccion instruccion_decodificada = decode(instruccion, &estado);
     free(instruccion);
 
     t_traduccion_instruccion *traduccion = validar_y_ejecutar_mmu(&instruccion_decodificada, &estado);
+
 
     execute(instruccion_decodificada, traduccion, &estado);
 
@@ -80,7 +81,7 @@ void ciclo_de_instruccion() {
 
 char* fetch() { 
   Paquete paquete;
-  paquete.codigo_operacion = OBTENER_INSTRUCCION;
+  crear_paquete(&paquete, OBTENER_INSTRUCCION);
   buffer_agregar_uint32(&paquete.payload, jid_actual);
   buffer_agregar_uint32(&paquete.payload, registros.pc);
 
@@ -102,7 +103,6 @@ char* fetch() {
   char *instruccion = string_duplicate(instruccion_recibida);
 
   liberar_paquete(&paquete_inst);
-
   return instruccion;
 }
 
@@ -207,6 +207,7 @@ void execute(t_instruccion instruccion, t_traduccion_instruccion *traduccion, t_
     }
     case OP_INIT_JOB: {
       log_instruccion_ejecutada("INIT_JOB", instruccion);
+      registros.pc++;
       break;
     }
   }
@@ -222,15 +223,18 @@ void check_interrupt(t_estado_ejecucion *estado) {
 
 void *escuchar_interrupciones(void *arg) {
     while (1) {
-       op_code cod = recibir_codigo(socket_interrupt);
-       if(cod == INTERRUPCION) {
+      Paquete paquete;
+      recibir_paquete(socket_plani, &paquete);
+       if(paquete.codigo_operacion == INTERRUPCION) {
         log_info(logger, "## Interrupción recibida");
         hay_interrupcion = true;
        } else {
-        log_info(logger, "## Codigo recibido = %d", cod);
+        log_info(logger, "## Codigo recibido = %d", paquete.codigo_operacion);
         log_error(logger, "## Se desconectó el socket de Interrupciones");
+        liberar_paquete(&paquete);
         break;
        }
+       liberar_paquete(&paquete);
     }
     return NULL;
 }

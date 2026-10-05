@@ -28,7 +28,7 @@ int solicitar_marco(uint32_t jid, uint32_t pag) {
     int marco = -1;
 
     Paquete paquete;
-    crear_paquete(&paquete, SOLICITUD_MARCO);
+    crear_paquete(&paquete, OBTENER_MARCO);
     buffer_agregar_uint32(&paquete.payload, jid);
     buffer_agregar_uint32(&paquete.payload, pag);
 
@@ -39,7 +39,7 @@ int solicitar_marco(uint32_t jid, uint32_t pag) {
     Paquete respuesta;
     recibir_paquete(socket_placa, &respuesta);
     
-    if(respuesta.codigo_operacion == RESPUESTA_MARCO) {
+    if(respuesta.codigo_operacion == RESPUESTA_OBTENER_MARCO) {
         buffer_leer_uint32(&respuesta.payload);
     }
 

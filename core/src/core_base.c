@@ -1,4 +1,5 @@
 #include "core_base.h"
+#include "core_placa.h"
 
 t_config *config; 
 int socket_plani = -1;
@@ -27,6 +28,15 @@ void inicializar_core() {
     if (socket_placa == -1) exit(EXIT_FAILURE);
     log_info(logger, "## Conectado a Placa exitosamente");
 
+    Paquete paquete;
+    recibir_paquete(socket_placa, &paquete);
+
+    if(paquete.codigo_operacion == INFORMAR_TAM) {
+        tam_pagina = buffer_leer_uint32(&paquete.payload); 
+        log_info(logger, "## Tamanio de pagina recibido: %d", tam_pagina);
+    }
+
+    liberar_paquete(&paquete);
     liberar_paquete(&handshake);
     liberar_paquete(&handshake_interrupt);
 

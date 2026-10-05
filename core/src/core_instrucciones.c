@@ -14,10 +14,6 @@ void op_init_job(t_list *parametros) {
     Paquete respuesta;
     recibir_paquete(socket_plani, &respuesta);
 
-    if(RESPUESTA_CREAR_JOB) {
-        registros.pc++;
-    }
-
     liberar_paquete(&respuesta);
 }
 
@@ -30,8 +26,6 @@ void op_sum(t_list *parametros) {
     uint32_t valor = resolver_valor(str_valor);
 
     *registro = *registro + valor;
-
-    registros.pc++;
 }
 
 void op_sub(t_list *parametros) {
@@ -43,8 +37,6 @@ void op_sub(t_list *parametros) {
     uint32_t valor = resolver_valor(str_valor);
 
     *registro = *registro - valor;
-
-    registros.pc++;
 }
 
 uint32_t resolver_valor(char *str) {
@@ -64,8 +56,6 @@ void op_set(t_list *parametros) {
     uint32_t valor = resolver_valor(str_valor);
 
     *registro = valor;
-
-    registros.pc++;
 }
 
 void op_jnz(t_list *parametros) {

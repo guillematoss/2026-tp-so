@@ -9,7 +9,7 @@
 
 
 void iniciar_ejecucion();
-int esperar_jid();
+bool esperar_jid();
 void ciclo_de_instruccion();
 void enviar_contexto_actualizado(motivo_devolucion);
 
