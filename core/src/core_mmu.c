@@ -125,6 +125,7 @@ t_list *traducir_rango(uint32_t direccion_logica, uint32_t tamanio, t_estado_eje
             log_info(logger, "## JID: %u - Page Fault - Página: %u", jid_actual, nro_pagina);
             estado->job_ejecutando = false;
             estado->motivo = MOTIVO_PAGE_FAULT;
+            pag_page_fault = nro_pagina;
             list_destroy_and_destroy_elements(fragmentos, free);
             return NULL;
         }

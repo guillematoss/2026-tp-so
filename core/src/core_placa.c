@@ -1,6 +1,7 @@
 #include "core_placa.h"
 
 uint32_t tam_pagina;
+uint32_t pag_page_fault;
 
 uint32_t leer_valor_de_placa(t_list *fragmentos) {
     uint32_t valor = 0;

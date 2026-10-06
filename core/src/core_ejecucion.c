@@ -1,4 +1,5 @@
 #include "core_ejecucion.h"
+#include "core_placa.h"
 
 uint32_t jid_actual;
 t_registros registros;
@@ -47,6 +48,10 @@ void enviar_contexto_actualizado(motivo_devolucion motivo) {
     buffer_agregar_uint32(&paquete.payload, motivo);
     
     buffer_agregar_registros(&paquete.payload, &registros);
+
+    if(motivo == MOTIVO_PAGE_FAULT) {
+      buffer_agregar_uint32(&paquete.payload, pag_page_fault);
+    }
 
     enviar_paquete(socket_plani, &paquete);
 
