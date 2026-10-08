@@ -189,14 +189,20 @@ void execute(t_instruccion instruccion, t_traduccion_instruccion *traduccion, t_
     }
     case OP_LOAD_BATCH: {
       log_instruccion_ejecutada("LOAD_BATCH", instruccion);
+      op_load_batch(instruccion.parametros, traduccion, estado);
+      registros.pc++;
       break;
     }
     case OP_LABEL: {
       log_instruccion_ejecutada("LABEL", instruccion);
+      op_label(traduccion, estado);
+      registros.pc++;
       break;
     }
     case OP_REPORT: {
       log_instruccion_ejecutada("REPORT", instruccion);
+      op_report(traduccion, estado);
+      registros.pc++;
       break;
     }
     case OP_SAVE_CHECKPOINT: {
