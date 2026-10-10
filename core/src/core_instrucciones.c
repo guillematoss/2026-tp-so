@@ -6,14 +6,24 @@ void op_init_job(t_list *parametros) {
 
     Paquete paquete;
     crear_paquete(&paquete, SYSCALL_INIT_JOB);
+    buffer_agregar_uint32(&paquete.payload, jid_actual);
     buffer_agregar_string(&paquete.payload, str_path);
     enviar_paquete(socket_plani, &paquete);
 
     liberar_paquete(&paquete);
 
     Paquete respuesta;
-    recibir_paquete(socket_plani, &respuesta);
-
+    if (recibir_paquete(socket_plani, &respuesta) <= 0) {  
+        return;
+    }
+    
+    uint32_t resultado = buffer_leer_uint32(&respuesta.payload);
+    if (resultado != RESULTADO_OK) {
+        log_error(logger, "## JID: %u - INIT_JOB falló", jid_actual);
+    } else {
+        buffer_leer_uint32(&respuesta.payload);
+    }
+    
     liberar_paquete(&respuesta);
 }
 

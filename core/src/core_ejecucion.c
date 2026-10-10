@@ -213,6 +213,7 @@ void execute(t_instruccion instruccion, t_traduccion_instruccion *traduccion, t_
     }
     case OP_INIT_JOB: {
       log_instruccion_ejecutada("INIT_JOB", instruccion);
+      op_init_job(instruccion.parametros);
       registros.pc++;
       break;
     }
@@ -230,7 +231,7 @@ void check_interrupt(t_estado_ejecucion *estado) {
 void *escuchar_interrupciones(void *arg) {
     while (1) {
       Paquete paquete;
-      recibir_paquete(socket_plani, &paquete);
+      recibir_paquete(socket_interrupt, &paquete);
        if(paquete.codigo_operacion == INTERRUPCION) {
         log_info(logger, "## Interrupción recibida");
         hay_interrupcion = true;
