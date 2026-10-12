@@ -65,6 +65,15 @@ void avisar_finalizacion_a_placa(uint32_t jid) {
     avisar_a_placa(&aviso);
 }
 
+//lucas(12/10): pag 23 "La Placa ... etc" en resumen no devuelve nada, asi que lo mando y sigo (no me quedo con el mutex_placa)
+void solicitar_deslockeo_de_paginas(uint32_t jid) {
+    Paquete aviso;
+    crear_paquete(&aviso, DESLOCKEAR_PAGINAS);
+    buffer_agregar_uint32(&aviso.payload, jid);
+    avisar_a_placa(&aviso);
+    log_info(logger,"## (%u) - Deslockeo de páginas", jid);
+}
+
 void enviar_interrupcion_a_core(t_core_informacion *core) {
     if (core->socket_interrupcion == -1) {
         log_warning(logger, "El Core %u no tiene socket de interrupcionn", core->id_core);

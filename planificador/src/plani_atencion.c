@@ -41,6 +41,8 @@ static void manejar_desconexion_del_core(t_core_informacion *core, uint32_t id_c
 
     t_job *job = core->job_en_ejecucion;
     if (job != NULL) {
+        //lucas(12/10): pag 11 menciona que sus paginas quedaron lockeadas y el core ya no esta para avisar
+        solicitar_deslockeo_de_paginas(job->jid);
         cambiar_estado_job(job, ESTADO_READY);
         agregar_a_ready(job);
     }
