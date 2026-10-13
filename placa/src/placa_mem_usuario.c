@@ -282,3 +282,62 @@ resultado_marco memoria_usuario_obtener_marco(uint32_t jid, uint32_t nro_pagina,
 uint32_t memoria_usuario_obtener_tam_pagina(void) {
     return tam_pagina;
 }
+
+void memoria_usuario_finalizar_job(uint32_t jid){
+
+    char *clave = clave_de(jid);
+    pthread_mutex_lock(&mutex_memoria);
+
+    t_tabla_paginas *tabla = dictionary_remove(tablas_por_job, clave);
+    free(clave);
+
+    if (tabla == NULL){
+        pthread_mutex_unlock(&mutex_memoria);
+        log_warning(logger, "JID: %u - FINALIZAR - el Job no existe en memoria de usuario", jid);
+        return;
+        
+    }
+
+    // cuento cuántas páginas quedan activas en los bloques que no se liberaron con FREE
+    uint32_t paginas_activas = 0;
+    for (int i = 0; i < list_size(tabla->bloques); i++){
+        t_bloque *b = list_get(tabla->bloques, i);
+        paginas_activas += b->cantidad_paginas;
+    }
+
+    // si tenía bloques activos, liberamos sus marcos en RAM y sus slots en Offload
+    if (paginas_activas  > 0) {
+        uint32_t *slots_a_liberar = malloc(sizeof(uint32_t) * paginas_activas);
+        uint32_t index_slot = 0;
+
+        for (int i = 0; i < list_size(tabla->bloques); i++){
+
+            t_bloque *b = list_get(tabla->bloques, i);
+
+            for(uint32_t p = 0; p < b->cantidad_paginas; p++){
+
+                t_pagina *pagina = &tabla->paginas[b->pagina_inicio + p];
+                slots_a_liberar[index_slot++] = pagina->slot_offload;
+
+                if(pagina->presente){
+                    marcos[pagina->marco].ocupado = false;
+                    pagina->presente = false;
+                }
+            }
+
+        }
+        pthread_mutex_unlock(&mutex_memoria);
+
+        // liberamos en offload las páginas activas
+
+        offload_liberar_paginas(jid, slots_a_liberar, paginas_activas);
+        free(slots_a_liberar);
+    }else{
+
+        pthread_mutex_unlock(&mutex_memoria);
+    }
+
+    destruir_tabla_paginas(tabla);
+    log_debug(logger, "JID: %u - Memoria de usuario liberada", jid);
+
+}

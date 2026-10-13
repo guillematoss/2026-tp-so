@@ -18,4 +18,6 @@ resultado_marco memoria_usuario_obtener_marco(uint32_t jid, uint32_t nro_pagina,
 // Getter solo lectura, para el que necesite saber TAM_PAGINA
 uint32_t memoria_usuario_obtener_tam_pagina(void);
 
+void memoria_usuario_finalizar_job(uint32_t jid);
+
 #endif
