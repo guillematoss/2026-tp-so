@@ -20,4 +20,10 @@ uint32_t memoria_usuario_obtener_tam_pagina(void);
 
 void memoria_usuario_finalizar_job(uint32_t jid);
 
+/* trae la pag del Offload a un marco:
+RESULTADO_OK -> quedó cargada
+RESULTADO_NO_EXISTE -> el Job/página no existe
+RESULTADO_ERROR -> no hay marcos libres ni reemplazables    */
+resultado_operacion memoria_usuario_cargar_pagina(uint32_t jid, uint32_t nro_pagina);
+
 #endif
