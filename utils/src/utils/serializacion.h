@@ -23,5 +23,9 @@ uint32_t buffer_leer_uint32(Buffer *buffer);
 
 void buffer_agregar_uint8(Buffer *buffer, uint8_t data);
 uint8_t buffer_leer_uint8(Buffer *buffer);
+
+void buffer_agregar_fragmentos(Buffer *buffer, t_list *fragmentos);
+t_list *buffer_leer_fragmentos(Buffer *buffer);
+
 //creo que se entiende por si solo, igual es la base de todo, si no entienden por ultima consulten
 //en el grupo y le muestro con diagrama

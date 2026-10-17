@@ -1,4 +1,5 @@
 #include "serializacion.h"
+#include <utils/fragmentos.h>
 
 void crear_buffer(Buffer *buffer) { //obviamente se debe de inicializar
     buffer->stream = NULL;
@@ -81,4 +82,28 @@ uint8_t buffer_leer_uint8(Buffer *buffer) {
     uint8_t data;
     buffer_leer(buffer, &data, sizeof(data));
     return data;
+}
+
+void buffer_agregar_fragmentos(Buffer *buffer, t_list *fragmentos) {
+    buffer_agregar_uint32(buffer, list_size(fragmentos));
+
+    for (int i = 0; i < list_size(fragmentos); i++) {
+        t_fragmento_fisico *fragmento = list_get(fragmentos, i);
+        buffer_agregar_uint32(buffer, fragmento->direccion_fisica);
+        buffer_agregar_uint32(buffer, fragmento->tamanio);
+    }
+}
+
+t_list *buffer_leer_fragmentos(Buffer *buffer) {
+    uint32_t cantidad = buffer_leer_uint32(buffer);
+    t_list *fragmentos = list_create();
+
+    for (uint32_t i = 0; i < cantidad; i++) {
+        t_fragmento_fisico *fragmento = malloc(sizeof(t_fragmento_fisico));
+        fragmento->direccion_fisica = buffer_leer_uint32(buffer);
+        fragmento->tamanio = buffer_leer_uint32(buffer);
+        list_add(fragmentos, fragmento);
+    }
+
+    return fragmentos;
 }

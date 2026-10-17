@@ -57,7 +57,7 @@ int solicitar_marco(uint32_t jid, uint32_t pag) {
 
 void *solicitar_lectura(uint32_t jid, uint32_t dir_fisica, uint32_t tamanio) {
     Paquete paquete;
-    crear_paquete(&paquete, SOLICITUD_LECTURA);
+    crear_paquete(&paquete, LEER_MEMORIA);
     buffer_agregar_uint32(&paquete.payload, jid);
     buffer_agregar_uint32(&paquete.payload, dir_fisica);
     buffer_agregar_uint32(&paquete.payload, tamanio);
@@ -71,7 +71,7 @@ void *solicitar_lectura(uint32_t jid, uint32_t dir_fisica, uint32_t tamanio) {
     
     void *contenido = NULL;
 
-    if(respuesta.codigo_operacion == RESPUESTA_LECTURA) {
+    if(respuesta.codigo_operacion == RESPUESTA_LEER_MEMORIA) {
         buffer_leer(&respuesta.payload, contenido, tamanio);
     } 
 

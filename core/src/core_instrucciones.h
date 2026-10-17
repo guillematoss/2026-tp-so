@@ -14,7 +14,6 @@ void op_label(t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado);
 void op_report(t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado);
 
 uint32_t resolver_valor(char *str);
-void buffer_agregar_fragmentos(Buffer *buffer, t_list *fragmentos);
 
 
 #endif

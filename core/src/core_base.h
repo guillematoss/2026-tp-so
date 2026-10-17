@@ -5,6 +5,7 @@
 #include <utils/conexion.h>
 #include <utils/registros.h>
 #include <utils/serializacion.h>
+#include <utils/fragmentos.h>
 
 typedef enum {
     OP_NOOP,
@@ -37,10 +38,6 @@ typedef struct {
     motivo_devolucion motivo;
 } t_estado_ejecucion;
 
-typedef struct {
-    uint32_t direccion_fisica;
-    uint32_t tamanio;
-} t_fragmento_fisico;
 
 typedef struct {
     t_list *fragmentos;

@@ -76,9 +76,9 @@ void op_load_batch(t_list *parametros, t_traduccion_instruccion *traduccion, t_e
     char *nombre_archivo = list_get(parametros, 0);
 
     Paquete paquete;
-    crear_paquete(&paquete, LOAD_BATCH);
+    crear_paquete(&paquete, SYSCALL_LOAD_BATCH);
     buffer_agregar_uint32(&paquete.payload, jid_actual);
-        buffer_agregar_string(&paquete.payload, nombre_archivo);
+    buffer_agregar_string(&paquete.payload, nombre_archivo);
     buffer_agregar_fragmentos(&paquete.payload, traduccion->direcciones[0]->fragmentos);
 
     enviar_paquete(socket_plani, &paquete);
@@ -90,7 +90,7 @@ void op_load_batch(t_list *parametros, t_traduccion_instruccion *traduccion, t_e
 
 void op_label(t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado) {
     Paquete paquete;
-    crear_paquete(&paquete, LABEL);
+    crear_paquete(&paquete, SYSCALL_LABEL);
     buffer_agregar_uint32(&paquete.payload, jid_actual);
     buffer_agregar_fragmentos(&paquete.payload, traduccion->direcciones[0]->fragmentos);
 
@@ -103,7 +103,7 @@ void op_label(t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado) 
 
 void op_report(t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado) {
     Paquete paquete;
-    crear_paquete(&paquete, REPORT);
+    crear_paquete(&paquete, SYSCALL_REPORT);
     buffer_agregar_uint32(&paquete.payload, jid_actual);
     buffer_agregar_fragmentos(&paquete.payload, traduccion->direcciones[0]->fragmentos);
 
@@ -116,12 +116,3 @@ void op_report(t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado)
 
 
 
-void buffer_agregar_fragmentos(Buffer *buffer, t_list *fragmentos) {
-    buffer_agregar_uint32(buffer, list_size(fragmentos));
-
-    for (int i = 0; i < list_size(fragmentos); i++) {
-        t_fragmento_fisico *fragmento = list_get(fragmentos, i);
-        buffer_agregar_uint32(buffer, fragmento->direccion_fisica);
-        buffer_agregar_uint32(buffer, fragmento->tamanio);
-    }
-}
