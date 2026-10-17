@@ -39,6 +39,9 @@ typedef enum{
     INFORMAR_TAM, //melanie(16/9): placa --> core
     LEER_MEMORIA,
     RESPUESTA_LEER_MEMORIA,
+    SYSCALL_LOAD_BATCH, // core --> plani
+    SYSCALL_LABEL, // core --> plani
+    SYSCALL_REPORT, // core --> plani
     DESLOCKEAR_PAGINAS, //LUCAS(12/10): core --> placa  // plani --> placa
 } op_code;
 

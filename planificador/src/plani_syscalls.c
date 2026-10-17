@@ -2,6 +2,7 @@
 #include "plani_conexion.h"
 #include "plani_corto_plazo.h"
 #include "plani_memoria.h"
+#include "plani_servicios.h"
 
 //lucas(5/9): aux, todas mis respuestas al core arrancan con [resultado] xd
 static void responder_al_core(t_core_informacion *core, op_code codigo, uint32_t resultado, uint32_t dato_extra, bool con_extra) {
@@ -102,6 +103,47 @@ bool atender_operacion_de_core(t_core_informacion *core, uint32_t id_core, op_co
         responder_al_core(core, RESPUESTA_FREE, resultado, 0, false);
         break;
     }
+
+    case SYSCALL_LOAD_BATCH: {
+        uint32_t jid = buffer_leer_uint32(pedido);
+        char *nombre_archivo = buffer_leer_string(pedido);
+        t_list *fragmentos = buffer_leer_fragmentos(pedido);
+        uint32_t tamanio = tam_total_fragmentos(fragmentos);
+        
+        log_info(logger, "## (%u) - Solicitó syscall: LOAD_BATCH", jid);
+
+        t_peticion_servicio *peticion = crear_peticion_servicio(jid, tamanio, fragmentos, nombre_archivo);
+        solicitar_loader(peticion);
+
+        break;
+    }
+
+    case SYSCALL_LABEL: {
+        uint32_t jid = buffer_leer_uint32(pedido);
+        t_list *fragmentos = buffer_leer_fragmentos(pedido);
+        uint32_t tamanio = tam_total_fragmentos(fragmentos);
+        
+        log_info(logger, "## (%u) - Solicitó syscall: LABEL", jid);
+
+        t_peticion_servicio *peticion = crear_peticion_servicio(jid, tamanio, fragmentos, NULL);
+        solicitar_labeler(peticion);
+
+        break;
+    }
+
+    case SYSCALL_REPORT: {
+        uint32_t jid = buffer_leer_uint32(pedido);
+        t_list *fragmentos = buffer_leer_fragmentos(pedido);
+        uint32_t tamanio = tam_total_fragmentos(fragmentos);
+
+        log_info(logger, "## (%u) - Solicitó syscall: REPORT", jid);
+
+        t_peticion_servicio *peticion = crear_peticion_servicio(jid, tamanio, fragmentos, NULL);
+        solicitar_logger(peticion);
+
+        break;
+    }
+
 
     default:
         return false;

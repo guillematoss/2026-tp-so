@@ -81,3 +81,48 @@ void op_jnz(t_list *parametros) {
     }
     registros.pc++;
 }
+
+void op_load_batch(t_list *parametros, t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado) {
+    char *nombre_archivo = list_get(parametros, 0);
+
+    Paquete paquete;
+    crear_paquete(&paquete, SYSCALL_LOAD_BATCH);
+    buffer_agregar_uint32(&paquete.payload, jid_actual);
+    buffer_agregar_string(&paquete.payload, nombre_archivo);
+    buffer_agregar_fragmentos(&paquete.payload, traduccion->direcciones[0]->fragmentos);
+
+    enviar_paquete(socket_plani, &paquete);
+    liberar_paquete(&paquete);
+
+    estado->job_ejecutando = false;
+    estado->motivo = MOTIVO_SYSCALL_BLOQUEANTE;
+}
+
+void op_label(t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado) {
+    Paquete paquete;
+    crear_paquete(&paquete, SYSCALL_LABEL);
+    buffer_agregar_uint32(&paquete.payload, jid_actual);
+    buffer_agregar_fragmentos(&paquete.payload, traduccion->direcciones[0]->fragmentos);
+
+    enviar_paquete(socket_plani, &paquete);
+    liberar_paquete(&paquete);
+
+    estado->job_ejecutando = false;
+    estado->motivo = MOTIVO_SYSCALL_BLOQUEANTE;
+}
+
+void op_report(t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado) {
+    Paquete paquete;
+    crear_paquete(&paquete, SYSCALL_REPORT);
+    buffer_agregar_uint32(&paquete.payload, jid_actual);
+    buffer_agregar_fragmentos(&paquete.payload, traduccion->direcciones[0]->fragmentos);
+
+    enviar_paquete(socket_plani, &paquete);
+    liberar_paquete(&paquete);
+
+    estado->job_ejecutando = false;
+    estado->motivo = MOTIVO_SYSCALL_BLOQUEANTE;
+}
+
+
+
