@@ -14,6 +14,8 @@
 #include <unistd.h>
 #include <pthread.h>
 #include <sys/stat.h>
+#include <stdbool.h>
+#include <dirent.h>
 
 //commons
 #include <commons/config.h>

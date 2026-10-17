@@ -33,7 +33,7 @@ bool esperar_jid() {
     
     
     jid_actual = buffer_leer_uint32(&paquete.payload);
-
+    hay_interrupcion = false;
     buffer_leer_registros(&paquete.payload, &registros);
 
     liberar_paquete(&paquete);
@@ -99,9 +99,8 @@ char* fetch() {
 
   Paquete paquete_inst;
   recibir_paquete(socket_placa, &paquete_inst);
-
   if(paquete_inst.codigo_operacion != ENVIAR_INSTRUCCION) {
-    log_error(logger, "## Error al obtener instruccion por parte de la placa");
+    log_error(logger, "Error al obtener instruccion por parte de la placa");
     return NULL;
   }
   
@@ -219,6 +218,7 @@ void execute(t_instruccion instruccion, t_traduccion_instruccion *traduccion, t_
     }
     case OP_INIT_JOB: {
       log_instruccion_ejecutada("INIT_JOB", instruccion);
+      op_init_job(instruccion.parametros);
       registros.pc++;
       break;
     }
@@ -227,6 +227,7 @@ void execute(t_instruccion instruccion, t_traduccion_instruccion *traduccion, t_
 
 void check_interrupt(t_estado_ejecucion *estado) {
   if(hay_interrupcion) {
+    hay_interrupcion = false; //se tenia que consumir porque se quedaba en true para siempre
     estado->job_ejecutando = false;
     estado->motivo= MOTIVO_FIN_QUANTUM; 
   }
@@ -236,13 +237,13 @@ void check_interrupt(t_estado_ejecucion *estado) {
 void *escuchar_interrupciones(void *arg) {
     while (1) {
       Paquete paquete;
-      recibir_paquete(socket_plani, &paquete);
+      recibir_paquete(socket_interrupt, &paquete);
        if(paquete.codigo_operacion == INTERRUPCION) {
         log_info(logger, "## Interrupción recibida");
         hay_interrupcion = true;
        } else {
-        log_info(logger, "## Codigo recibido = %d", paquete.codigo_operacion);
-        log_error(logger, "## Se desconectó el socket de Interrupciones");
+        log_info(logger, "Codigo recibido = %d", paquete.codigo_operacion); //lucas(11/10): solo los logs obligatorios deben ir con ##
+        log_error(logger, "Se desconectó el socket de Interrupciones");
         liberar_paquete(&paquete);
         break;
        }

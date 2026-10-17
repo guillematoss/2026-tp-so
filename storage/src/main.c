@@ -15,3 +15,8 @@ int main(int argc, char* argv[]) {
 
     return EXIT_SUCCESS;
 }
+
+
+//Chequear otra vez lo último agregado
+//Chequear tamaño de bloque, por que long y no int en leer_entrada_fat de storage_filesystem.c
+//Quedé por la 4ta fase

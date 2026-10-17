@@ -223,6 +223,16 @@ static void despachar_operacion(int socket, Paquete *paquete, const char *origen
 
         }
 
+        case FINALIZAR_JOB: {
+            uint32_t jid = buffer_leer_uint32(&paquete->payload);
+            log_debug(logger, "Solicitud FINALIZAR_JOB recibida de %s: JID %u", origen, jid);
+
+            instrucciones_eliminar_job(jid);
+            memoria_usuario_finalizar_job(jid);
+
+            break;
+        }
+
         default:
             log_warning(logger, "%s mandó un op_code desconocido: %d", origen, paquete->codigo_operacion);
             break;

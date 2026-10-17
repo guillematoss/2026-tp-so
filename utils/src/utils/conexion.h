@@ -42,6 +42,7 @@ typedef enum{
     SYSCALL_LOAD_BATCH, // core --> plani
     SYSCALL_LABEL, // core --> plani
     SYSCALL_REPORT, // core --> plani
+    DESLOCKEAR_PAGINAS, //LUCAS(12/10): core --> placa  // plani --> placa
 } op_code;
 
 //lucas(3/9): motivo por el que el core devuelve el job al planidicador
