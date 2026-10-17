@@ -112,7 +112,7 @@ bool atender_operacion_de_core(t_core_informacion *core, uint32_t id_core, op_co
         
         log_info(logger, "## (%u) - Solicitó syscall: LOAD_BATCH", jid);
 
-        t_peticion_servicio *peticion = crear_peticion_servicio(jid, tamanio, fragmentos, nombre_archivo);
+        t_peticion_servicios *peticion = crear_peticion_servicio(jid, tamanio, fragmentos, nombre_archivo);
         solicitar_loader(peticion);
 
         break;
@@ -125,7 +125,7 @@ bool atender_operacion_de_core(t_core_informacion *core, uint32_t id_core, op_co
         
         log_info(logger, "## (%u) - Solicitó syscall: LABEL", jid);
 
-        t_peticion_servicio *peticion = crear_peticion_servicio(jid, tamanio, fragmentos, NULL);
+        t_peticion_servicios *peticion = crear_peticion_servicio(jid, tamanio, fragmentos, NULL);
         solicitar_labeler(peticion);
 
         break;
@@ -138,7 +138,7 @@ bool atender_operacion_de_core(t_core_informacion *core, uint32_t id_core, op_co
 
         log_info(logger, "## (%u) - Solicitó syscall: REPORT", jid);
 
-        t_peticion_servicio *peticion = crear_peticion_servicio(jid, tamanio, fragmentos, NULL);
+        t_peticion_servicios *peticion = crear_peticion_servicio(jid, tamanio, fragmentos, NULL);
         solicitar_logger(peticion);
 
         break;
