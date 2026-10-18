@@ -43,6 +43,8 @@ typedef enum{
     SYSCALL_LABEL, // core --> plani
     SYSCALL_REPORT, // core --> plani
     DESLOCKEAR_PAGINAS, //LUCAS(12/10): core --> placa  // plani --> placa
+    ESCRIBIR_MEMORIA, // plani / core --> placa
+    RESPUESTA_ESCRIBIR_MEMORIA, // placa --> plani / core
 } op_code;
 
 //lucas(3/9): motivo por el que el core devuelve el job al planidicador

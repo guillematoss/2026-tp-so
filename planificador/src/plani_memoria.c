@@ -94,3 +94,37 @@ uint8_t *leer_bytes_de_placa(uint32_t jid, t_list *fragmentos, uint32_t tamanio_
 
     return buffer;
 }
+
+void solicitar_escritura(uint32_t jid, uint32_t dir_fisica, uint32_t tamanio, uint8_t *datos) {
+    Paquete paquete;
+    crear_paquete(&paquete, ESCRIBIR_MEMORIA);
+    buffer_agregar_uint32(&paquete.payload, jid);
+    buffer_agregar_uint32(&paquete.payload, dir_fisica);
+    buffer_agregar_uint32(&paquete.payload, tamanio);
+    
+    for (uint32_t i = 0; i < tamanio; i++) {
+        buffer_agregar_uint8(&paquete.payload, datos[i]);
+    }
+
+    Paquete respuesta;
+
+    consultar_a_placa(&paquete, &respuesta);
+    
+    liberar_paquete(&respuesta);
+    return;
+}
+
+void escribir_bytes_en_placa(uint32_t jid, t_list *fragmentos, uint8_t *datos) {
+    uint32_t offset = 0;
+
+    for (int i = 0; i < list_size(fragmentos); i++) {
+        t_fragmento_fisico *fragmento = list_get(fragmentos, i);
+
+        solicitar_escritura(jid, fragmento->direccion_fisica, fragmento->tamanio, datos+offset);
+
+        log_info(logger, "## (%u) - Escritura - Dirección Física: %u - Tamaño: %u",
+                 jid, fragmento->direccion_fisica, fragmento->tamanio);
+
+        offset += fragmento->tamanio;
+    }
+}

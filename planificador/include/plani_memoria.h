@@ -12,4 +12,7 @@ resultado_operacion pedir_carga_de_pagina(uint32_t jid, uint32_t numero_de_pagin
 void *solicitar_lectura(uint32_t jid, uint32_t dir_fisica, uint32_t tamanio);
 uint8_t *leer_bytes_de_placa(uint32_t jid, t_list *fragmentos, uint32_t tamanio_total);
 
+void solicitar_escritura(uint32_t jid, uint32_t dir_fisica, uint32_t tamanio, uint8_t *datos);
+void escribir_bytes_en_placa(uint32_t jid, t_list *fragmentos, uint8_t *datos);
+
 #endif

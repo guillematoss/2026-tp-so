@@ -3,6 +3,7 @@
 #include "plani_base.h"
 #include "plani_memoria.h"
 #include "plani_corto_plazo.h"
+#include <readline/readline.h>
 
 
 sem_t sem_loader;
@@ -86,7 +87,29 @@ static void *correr_labeler(void *argumentos) {
 
         log_inicio_servicio(peticion->jid, "LABELER");
 
-        solicitar_deslockeo_de_paginas(peticion->jid);        
+        log_info(logger, "## (%u) - Ingrese %u caracteres:", peticion->jid, peticion->tamanio);
+
+        char *linea = readline("> ");
+
+        uint8_t *datos = calloc(peticion->tamanio, 1);
+        if (linea != NULL) {
+            uint32_t largo = strlen(linea);
+            uint32_t cantidad = largo;
+            
+            if(peticion->tamanio < largo) {
+                cantidad = peticion->tamanio;
+            }
+
+            memcpy(datos, linea, cantidad);               
+            free(linea);
+        }
+        
+        escribir_bytes_en_placa(peticion->jid, peticion->fragmentos, datos);
+        free(datos);
+
+        solicitar_deslockeo_de_paginas(peticion->jid);
+        log_fin_servicio(peticion->jid, "LABELER");
+        desbloquear_job_a_ready(peticion->jid);
         destruir_peticion_servicio(peticion);
     }
     return NULL;
