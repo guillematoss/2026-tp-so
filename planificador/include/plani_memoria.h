@@ -9,4 +9,7 @@ resultado_operacion pedir_liberacion_de_espacio(uint32_t jid, uint32_t direccion
 //lucas(9/9):cuando un core informa page fault le pido a la placa que cargue la pagina
 resultado_operacion pedir_carga_de_pagina(uint32_t jid, uint32_t numero_de_pagina);
 
+void *solicitar_lectura(uint32_t jid, uint32_t dir_fisica, uint32_t tamanio);
+uint8_t *leer_bytes_de_placa(uint32_t jid, t_list *fragmentos, uint32_t tamanio_total);
+
 #endif

@@ -1,7 +1,8 @@
 #include "plani_servicios.h" 
 #include "plani_conexion.h"
 #include "plani_base.h"
-#include <commons/collections/queue.h>
+#include "plani_memoria.h"
+#include "plani_corto_plazo.h"
 
 
 sem_t sem_loader;
@@ -43,6 +44,22 @@ static void destruir_peticion_servicio(t_peticion_servicios *peticion) {
     free(peticion);
 }
 
+static void log_inicio_servicio(uint32_t jid, char *servicio) {
+    log_info(logger, "## (%u) inicia %s", jid, servicio);
+}
+
+static void log_fin_servicio(uint32_t jid, char *servicio) {
+    log_info(logger, "## (%u) finalizó %s y pasa a READY", jid, servicio);
+}
+
+static char *bytes_a_hex(const uint8_t *buffer, uint32_t tamanio) {
+    char *hex = malloc(tamanio * 2 + 1);
+    for (uint32_t i = 0; i < tamanio; i++) {
+        sprintf(hex + i * 2, "%02X", buffer[i]);
+    }
+    return hex;
+}
+
 static void *correr_loader(void *argumentos) {
     (void)argumentos;
     while (1) {
@@ -50,6 +67,9 @@ static void *correr_loader(void *argumentos) {
         pthread_mutex_lock(&mutex_loader);
         t_peticion_servicios *peticion = queue_pop(cola_loader);
         pthread_mutex_unlock(&mutex_loader);
+
+        log_inicio_servicio(peticion->jid, "LOADER");
+
         solicitar_deslockeo_de_paginas(peticion->jid);   
         destruir_peticion_servicio(peticion);
     }
@@ -63,6 +83,9 @@ static void *correr_labeler(void *argumentos) {
         pthread_mutex_lock(&mutex_labeler);
         t_peticion_servicios *peticion = queue_pop(cola_labeler);
         pthread_mutex_unlock(&mutex_labeler);
+
+        log_inicio_servicio(peticion->jid, "LABELER");
+
         solicitar_deslockeo_de_paginas(peticion->jid);        
         destruir_peticion_servicio(peticion);
     }
@@ -74,15 +97,31 @@ static void *correr_logger(void *argumentos) {
 
     t_log *logger_reportes = log_create(configuracion.path_reportes, "REPORTES", false, LOG_LEVEL_INFO);
 
+    if (logger_reportes == NULL) {
+        log_error(logger, "## No se pudo crear el archivo de reportes");
+        return NULL;
+    }
+
     while (1) {
         sem_wait(&sem_logger);
         pthread_mutex_lock(&mutex_logger);
         t_peticion_servicios *peticion = queue_pop(cola_logger);
         pthread_mutex_unlock(&mutex_logger);
-    
-        //uint32_t valor = leer_valor_de_placa(peticion->fragmentos);
 
-        solicitar_deslockeo_de_paginas(peticion->jid);   
+        log_inicio_servicio(peticion->jid, "LOGGER");
+    
+        uint8_t *buffer = leer_bytes_de_placa(peticion->jid, peticion->fragmentos, peticion->tamanio);
+        
+        if (buffer != NULL) {
+            char *hex = bytes_a_hex(buffer, peticion->tamanio);
+            log_info(logger_reportes, "## (%u) - %s", peticion->jid, hex);
+            free(hex);
+            free(buffer);
+        }
+
+        solicitar_deslockeo_de_paginas(peticion->jid);
+        log_fin_servicio(peticion->jid, "LOGGER");
+        desbloquear_job_a_ready(peticion->jid);
         destruir_peticion_servicio(peticion);
     }
     return NULL;

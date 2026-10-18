@@ -1,5 +1,6 @@
 #include "plani_memoria.h"
 #include "plani_conexion.h"
+#include <utils/fragmentos.h>
 
 //lucas(9/9): pag 11, "ALLOC se deriva a la placa", ella decide si hay espacio y me
 //devuelve la direccion logica, yo solo soy el intermediario en si o eso entendi, igual en el grupo
@@ -50,4 +51,46 @@ resultado_operacion pedir_carga_de_pagina(uint32_t jid, uint32_t numero_de_pagin
     resultado_operacion resultado = buffer_leer_uint32(&respuesta.payload);
     liberar_paquete(&respuesta);
     return resultado;
+}
+
+void *solicitar_lectura(uint32_t jid, uint32_t dir_fisica, uint32_t tamanio) {
+
+    void *contenido = NULL;
+
+    Paquete paquete;
+    crear_paquete(&paquete, LEER_MEMORIA);
+    buffer_agregar_uint32(&paquete.payload, jid);
+    buffer_agregar_uint32(&paquete.payload, dir_fisica);
+    buffer_agregar_uint32(&paquete.payload, tamanio);
+
+    Paquete respuesta;
+
+    consultar_a_placa(&paquete, &respuesta);
+        
+    if(respuesta.codigo_operacion == RESPUESTA_LEER_MEMORIA) {
+        buffer_leer(&respuesta.payload, contenido, tamanio);
+    } 
+    
+    liberar_paquete(&respuesta);
+    return contenido;
+}
+
+uint8_t *leer_bytes_de_placa(uint32_t jid, t_list *fragmentos, uint32_t tamanio_total) {
+    uint8_t *buffer = malloc(tamanio_total);
+    uint32_t offset = 0;
+
+    for (int i = 0; i < list_size(fragmentos); i++) {
+        t_fragmento_fisico *fragmento = list_get(fragmentos, i);
+
+        void *contenido = solicitar_lectura(jid, fragmento->direccion_fisica, fragmento->tamanio);
+
+        log_info(logger, "## (%u) - Lectura - Dirección Física: %u - Tamaño: %u",
+                 jid, fragmento->direccion_fisica, fragmento->tamanio);
+
+        memcpy(buffer + offset, contenido, fragmento->tamanio);
+        offset += fragmento->tamanio;
+        free(contenido);
+    }
+
+    return buffer;
 }
