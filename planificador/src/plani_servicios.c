@@ -4,6 +4,7 @@
 #include "plani_memoria.h"
 #include "plani_corto_plazo.h"
 #include <readline/readline.h>
+#include "plani_checkpoint.h"
 
 
 sem_t sem_loader;
@@ -195,6 +196,11 @@ void despachar_peticion_pendiente(t_core_informacion *core) {
         case SYSCALL_LOAD_BATCH: solicitar_loader(peticion);  break;
         case SYSCALL_LABEL: solicitar_labeler(peticion); break;
         case SYSCALL_REPORT: solicitar_logger(peticion);  break;
+        //lucas(19/10): los checkpoints no tienen cola, cada uno corre en su propio hilo
+        case SYSCALL_SAVE_CHECKPOINT:
+        case SYSCALL_LOAD_CHECKPOINT:
+        case SYSCALL_DELETE_CHECKPOINT: atender_checkpoint(peticion, core->servicio_pendiente);
+        break;
         default: log_warning(logger, "Servicio pendiente desconocido: %d", core->servicio_pendiente); 
         break;
     }
