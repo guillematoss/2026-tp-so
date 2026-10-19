@@ -14,6 +14,10 @@ typedef struct {
     int socket_interrupcion;
     t_job *job_en_ejecucion;//NULL = core libree
     pthread_mutex_t mutex_envio;
+    //lucAs(18/10): el core manda la syscall y DESPUES el DEVOLVER_JOB, por lo que la peticion llega hasta aca
+    //hasta que llegue el DEVOLVER_JOB y el job esta en BLOCK (recien ahi se lo doy xd)
+    void *peticion_pendiente;
+    op_code servicio_pendiente;
 } t_core_informacion;
 
 extern t_list *cores_conectados;

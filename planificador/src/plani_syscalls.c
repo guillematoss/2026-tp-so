@@ -110,10 +110,13 @@ bool atender_operacion_de_core(t_core_informacion *core, uint32_t id_core, op_co
         t_list *fragmentos = buffer_leer_fragmentos(pedido);
         uint32_t tamanio = tam_total_fragmentos(fragmentos);
         
+        if (core->job_en_ejecucion != NULL) core->job_en_ejecucion->estadisticas.cantidad_total_syscalls++;
         log_info(logger, "## (%u) - Solicitó syscall: LOAD_BATCH", jid);
 
         t_peticion_servicios *peticion = crear_peticion_servicio(jid, tamanio, fragmentos, nombre_archivo);
-        solicitar_loader(peticion);
+        //lucas(18/10): todavia NO se la doy al Servicio: el job sigue en EXEC hasta que llegue el DEVOLVER_JOB
+        core->peticion_pendiente = peticion;
+        core->servicio_pendiente = SYSCALL_LOAD_BATCH;
 
         break;
     }
@@ -123,10 +126,12 @@ bool atender_operacion_de_core(t_core_informacion *core, uint32_t id_core, op_co
         t_list *fragmentos = buffer_leer_fragmentos(pedido);
         uint32_t tamanio = tam_total_fragmentos(fragmentos);
         
+        if (core->job_en_ejecucion != NULL) core->job_en_ejecucion->estadisticas.cantidad_total_syscalls++;
         log_info(logger, "## (%u) - Solicitó syscall: LABEL", jid);
 
         t_peticion_servicios *peticion = crear_peticion_servicio(jid, tamanio, fragmentos, NULL);
-        solicitar_labeler(peticion);
+        core->peticion_pendiente = peticion;
+        core->servicio_pendiente = SYSCALL_LABEL;
 
         break;
     }
@@ -135,11 +140,13 @@ bool atender_operacion_de_core(t_core_informacion *core, uint32_t id_core, op_co
         uint32_t jid = buffer_leer_uint32(pedido);
         t_list *fragmentos = buffer_leer_fragmentos(pedido);
         uint32_t tamanio = tam_total_fragmentos(fragmentos);
-
+        if (core->job_en_ejecucion != NULL) core->job_en_ejecucion->estadisticas.cantidad_total_syscalls++;
         log_info(logger, "## (%u) - Solicitó syscall: REPORT", jid);
 
         t_peticion_servicios *peticion = crear_peticion_servicio(jid, tamanio, fragmentos, NULL);
-        solicitar_logger(peticion);
+        //lucas(18/10): lo mismo
+        core->peticion_pendiente = peticion;
+        core->servicio_pendiente = SYSCALL_REPORT;
 
         break;
     }

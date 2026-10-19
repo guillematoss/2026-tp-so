@@ -65,11 +65,11 @@ void *solicitar_lectura(uint32_t jid, uint32_t dir_fisica, uint32_t tamanio) {
 
     Paquete respuesta;
 
-    consultar_a_placa(&paquete, &respuesta);
-        
-    if(respuesta.codigo_operacion == RESPUESTA_LEER_MEMORIA) {
+    //lucas(18/10): estaba copiaando sobre un puntero NULL, asi que lo cambio para reservar primero los bytres
+    if (consultar_a_placa(&paquete, &respuesta) && respuesta.codigo_operacion == RESPUESTA_LEER_MEMORIA) {
+        contenido = malloc(tamanio);
         buffer_leer(&respuesta.payload, contenido, tamanio);
-    } 
+    }
     
     liberar_paquete(&respuesta);
     return contenido;
@@ -83,7 +83,10 @@ uint8_t *leer_bytes_de_placa(uint32_t jid, t_list *fragmentos, uint32_t tamanio_
         t_fragmento_fisico *fragmento = list_get(fragmentos, i);
 
         void *contenido = solicitar_lectura(jid, fragmento->direccion_fisica, fragmento->tamanio);
-
+        if (contenido == NULL) {//lucas(18/10): la placa no respondio bien, no sigo
+            free(buffer);
+            return NULL;
+        }
         log_info(logger, "## (%u) - Lectura - Dirección Física: %u - Tamaño: %u",
                  jid, fragmento->direccion_fisica, fragmento->tamanio);
 
@@ -107,9 +110,8 @@ void solicitar_escritura(uint32_t jid, uint32_t dir_fisica, uint32_t tamanio, ui
     }
 
     Paquete respuesta;
-
     consultar_a_placa(&paquete, &respuesta);
-    
+    buffer_leer_uint32(&respuesta.payload); //lucas(18/10): leo el [resultado] asi no sale el warning que me tiraba en la terminal xd
     liberar_paquete(&respuesta);
     return;
 }

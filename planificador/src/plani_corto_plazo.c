@@ -4,6 +4,7 @@
 #include "plani_algoritmo.h"
 #include "plani_quantum.h"
 #include "plani_memoria.h"
+#include "plani_servicios.h"
 
 typedef struct {
     uint32_t jid;
@@ -103,6 +104,13 @@ void manejar_devolucion(uint32_t id_core, t_job *job, uint32_t motivo, t_registr
 
     case MOTIVO_PAGE_FAULT:
         bloquear_por_page_fault(job, numero_de_pagina);
+        break;
+
+    //lucas(18/10): pag 11, el contexto ya lo guarde arriba, lo paso a BLOCK y
+    //RECIEN AHI le doy la peticion al Servicio (si lo hago antes, el Servicio podria terminar antes de que el job este en BLOCK y quedaria bloqueado para siempre xd)
+    case MOTIVO_SYSCALL_BLOQUEANTE:
+        bloquear_job(job);
+        if (core != NULL) despachar_peticion_pendiente(core);
         break;
 
     default:

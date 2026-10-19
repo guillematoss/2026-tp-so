@@ -184,6 +184,23 @@ t_peticion_servicios *crear_peticion_servicio(uint32_t jid, uint32_t tamanio, t_
     return peticion;
 }
 
+//lucas(18/10): le da al Servicio la peticion q quedo guardada en el core
+void despachar_peticion_pendiente(t_core_informacion *core) {
+    t_peticion_servicios *peticion = core->peticion_pendiente;
+    if (peticion == NULL) {
+        log_warning(logger, "llego un DEVOLVER_JOB por syscall bloqueante sin peticion pendiente (Core %u)", core->id_core);
+        return;
+    }
+    switch (core->servicio_pendiente) {
+        case SYSCALL_LOAD_BATCH: solicitar_loader(peticion);  break;
+        case SYSCALL_LABEL: solicitar_labeler(peticion); break;
+        case SYSCALL_REPORT: solicitar_logger(peticion);  break;
+        default: log_warning(logger, "Servicio pendiente desconocido: %d", core->servicio_pendiente); 
+        break;
+    }
+    core->peticion_pendiente = NULL;
+}
+
 void solicitar_loader(t_peticion_servicios *peticion) {
     pthread_mutex_lock(&mutex_loader);
     queue_push(cola_loader, peticion);

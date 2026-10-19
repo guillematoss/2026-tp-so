@@ -2,6 +2,7 @@
 #define PLANI_SERVICIOS_H_
 
 #include "plani_base.h"
+#include "plani_core.h"
 #include <semaphore.h>
 #include <commons/collections/queue.h>
 
@@ -33,5 +34,7 @@ t_peticion_servicios *crear_peticion_servicio(uint32_t jid, uint32_t tamanio, t_
 void solicitar_loader(t_peticion_servicios *peticion);
 void solicitar_labeler(t_peticion_servicios *peticion);
 void solicitar_logger(t_peticion_servicios *peticion);
+//lucas(18/10): se llama cuando llega el DEVOLVER_JOB con MOTIVO_SYSCALL_BLOQUEANTE como laimagen que mande y el job ya esta en BLOCK xd
+void despachar_peticion_pendiente(t_core_informacion *core);
 
 #endif

@@ -4,6 +4,7 @@
 #include "plani_algoritmo.h"
 #include "plani_largo_plazo.h"
 #include "plani_corto_plazo.h"
+#include "plani_servicios.h"
 
 //lucas(29/8): busco dejar el main lo mas limpio posible y dividir las tareas por responsabilidad
 //ya que a la larga se va complicar darle seguimiento al codigo por su densidad
@@ -18,6 +19,7 @@ int main(int argc, char **argv) {
 
     inicializar_planificador(ruta_config);
     inicializar_colas();
+    iniciar_servicios();
     inicializar_cores();
     inicializar_algoritmos();
     conectar_con_modulos();
