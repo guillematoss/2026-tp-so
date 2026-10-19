@@ -62,6 +62,28 @@ static char *bytes_a_hex(const uint8_t *buffer, uint32_t tamanio) {
     return hex;
 }
 
+static char* leer_archivo_batch(char *archivo, uint32_t tamanio) {
+    char *path = string_from_format("%s/%s", configuracion.path_datos, archivo);
+    FILE *batch = fopen(archivo, "rb");
+    free(path);
+
+    if (batch == NULL) {
+        return NULL;
+    }
+
+    void *contenido = calloc(tamanio, 1);
+    if (contenido == NULL) {
+        fclose(batch);
+        return NULL;
+    }
+
+    fread(contenido, 1, tamanio, batch);
+    
+    fclose(batch);
+
+    return contenido;
+}
+
 static void *correr_loader(void *argumentos) {
     (void)argumentos;
     while (1) {
@@ -71,6 +93,16 @@ static void *correr_loader(void *argumentos) {
         pthread_mutex_unlock(&mutex_loader);
 
         log_inicio_servicio(peticion->jid, "LOADER");
+
+        usleep(configuracion.retardo_loader * 1000);
+
+        void *datos = leer_archivo_batch(peticion->archivo, peticion->tamanio);
+        if (datos == NULL) {
+            datos = calloc(peticion->tamanio, 1);
+        }
+
+        escribir_bytes_en_placa(peticion->jid, peticion->fragmentos, datos);
+        free(datos);
 
         solicitar_deslockeo_de_paginas(peticion->jid);   
         destruir_peticion_servicio(peticion);
