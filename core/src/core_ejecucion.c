@@ -70,6 +70,10 @@ void ciclo_de_instruccion() {
 
     t_traduccion_instruccion *traduccion = validar_y_ejecutar_mmu(&instruccion_decodificada, &estado);
 
+    if (traduccion != NULL) {
+      cargar_registros_entrenamiento(instruccion, traduccion);
+    } 
+
     if(estado.job_ejecutando) {
         execute(instruccion_decodificada, traduccion, &estado);
     }
@@ -168,14 +172,17 @@ void execute(t_instruccion instruccion, t_traduccion_instruccion *traduccion, t_
     }
     case OP_FORWARD: {
       log_instruccion_ejecutada("FORWARD", instruccion);
+      op_forward(instruccion.parametros, traduccion);
       break;
     }
     case OP_BACKWARD: {
       log_instruccion_ejecutada("BACKWARD", instruccion);
+      op_backward(instruccion.parametros, traduccion);
       break;
     }
     case OP_UPDATE: {
       log_instruccion_ejecutada("UPDATE", instruccion);
+      op_update(instruccion.parametros, traduccion);
       break;
     }
     case OP_ALLOC: {

@@ -124,5 +124,32 @@ void op_report(t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado)
     estado->motivo = MOTIVO_SYSCALL_BLOQUEANTE;
 }
 
+void op_forward(t_list *parametros, t_traduccion_instruccion *traduccion) {
+    char *str_acumulador = list_get(parametros, 3);
+    uint32_t *reg_acumulador = obtener_puntero_registro(&registros, str_acumulador);
 
+    *reg_acumulador = *reg_acumulador + registros.e1 * registros.e2;
 
+    registros.e3 = *reg_acumulador;
+
+    escribir_valor_en_placa(traduccion->direcciones[2], registros.e3);
+}
+
+void op_backward(t_list *parametros, t_traduccion_instruccion *traduccion) {
+    char *str_acumulador = list_get(parametros, 3);
+    uint32_t *reg_acumulador = obtener_puntero_registro(&registros, str_acumulador);
+
+    *reg_acumulador = *reg_acumulador - registros.e1 * registros.e2;
+
+    registros.e3 = *reg_acumulador;
+
+    escribir_valor_en_placa(traduccion->direcciones[2], registros.e3);
+}
+
+void op_update(t_list *parametros, t_traduccion_instruccion *traduccion) {
+    registros.e2 = (registros.e2 + registros.e1) / 2;
+    registros.e3 = registros.e3 - registros.e2;
+
+    escribir_valor_en_placa(traduccion->direcciones[1], registros.e2);
+    escribir_valor_en_placa(traduccion->direcciones[2], registros.e3);
+}

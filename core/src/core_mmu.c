@@ -17,47 +17,38 @@ t_traduccion_instruccion *validar_y_ejecutar_mmu(t_instruccion *instruccion, t_e
 
 }
 
+static void liberar_direccion_traducida(t_direccion_traducida *dt) {
+    if (dt == NULL) return;
+    liberar_paginas_lockeadas(dt->fragmentos);
+    list_destroy_and_destroy_elements(dt->fragmentos, free);
+    free(dt);
+}
+
+void liberar_traduccion(t_traduccion_instruccion *t) {
+    if (t == NULL) return;
+    for (int i = 0; i < 3; i++) liberar_direccion_traducida(t->direcciones[i]);
+    free(t);
+}
+
 t_traduccion_instruccion *traducir_direcciones(t_instruccion *instruccion, t_estado_ejecucion *estado) {
-    int cantidad_a_traducir;
 
-    switch (instruccion->operacion) {
-        case OP_FORWARD:
-        case OP_BACKWARD:
-            cantidad_a_traducir = 3;
-            break;
-        case OP_UPDATE:
-            cantidad_a_traducir = 3;
-            break;
-        default:
-            return NULL;
-    }
+    t_traduccion_instruccion *traduccion = calloc(1, sizeof(t_traduccion_instruccion));
 
-    t_traduccion_instruccion *traduccion = malloc(sizeof(t_traduccion_instruccion));
     for (int i = 0; i < 3; i++) {
-        traduccion->direcciones[i] = NULL;
-    }
-
-    for (int i = 0; i < cantidad_a_traducir; i++) {
         char *nombre_registro = list_get(instruccion->parametros, i);
         uint32_t direccion_logica = *obtener_puntero_registro(&registros, nombre_registro);
 
         t_list *fragmentos = traducir_rango(direccion_logica, sizeof(uint32_t), estado);
 
-        if (!estado->job_ejecutando) {
-            for (int j = 0; j < i; j++) {
-                if (traduccion->direcciones[j] != NULL) {
-                    list_destroy_and_destroy_elements(traduccion->direcciones[j]->fragmentos, free);
-                    free(traduccion->direcciones[j]);
-                }
-            }
-
-            free(traduccion);
-            return NULL;
-        }
-
         t_direccion_traducida *direccion_traducida = malloc(sizeof(t_direccion_traducida));
         direccion_traducida->fragmentos = fragmentos;
         traduccion->direcciones[i] = direccion_traducida;
+
+        if (!estado->job_ejecutando) {
+            liberar_traduccion(traduccion);
+            return NULL;
+        }
+
     }
 
     return traduccion;
