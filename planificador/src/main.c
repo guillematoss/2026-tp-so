@@ -19,7 +19,7 @@ int main(int argc, char **argv) {
 
     inicializar_planificador(ruta_config);
     inicializar_colas();
-    iniciar_servicios();
+    iniciar_servicios(); //lucas(18/10): segun lei es para colas, semadoros e hilos de loader, laber y el logger
     inicializar_cores();
     inicializar_algoritmos();
     conectar_con_modulos();

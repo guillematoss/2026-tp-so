@@ -45,6 +45,15 @@ typedef enum{
     DESLOCKEAR_PAGINAS, //LUCAS(12/10): core --> placa  // plani --> placa
     ESCRIBIR_MEMORIA, // plani / core --> placa
     RESPUESTA_ESCRIBIR_MEMORIA, // placa --> plani / core
+    SYSCALL_SAVE_CHECKPOINT, //lucas(14/10): core --> plani
+    SYSCALL_LOAD_CHECKPOINT, //lucas(17/10): core --> plani
+    SYSCALL_DELETE_CHECKPOINT, //lucas(17/10): core --> plani
+    GUARDAR_CHECKPOINT, //lucas(18/10): plani --> storage
+    RESPUESTA_GUARDAR_CHECKPOINT, //lucas(17/10): storage --> plani
+    CARGAR_CHECKPOINT, //lucas(17/10): plani --> storage
+    RESPUESTA_CARGAR_CHECKPOINT, //lucas(17/10): storage --> plani
+    ELIMINAR_CHECKPOINT, //lucas(17/10): plani --> storage
+    RESPUESTA_ELIMINAR_CHECKPOINT, //lucas(17/10): storafge --> plani
 } op_code;
 
 //lucas(3/9): motivo por el que el core devuelve el job al planidicador

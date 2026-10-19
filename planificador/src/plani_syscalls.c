@@ -151,6 +151,39 @@ bool atender_operacion_de_core(t_core_informacion *core, uint32_t id_core, op_co
         break;
     }
 
+    case SYSCALL_SAVE_CHECKPOINT:
+    case SYSCALL_LOAD_CHECKPOINT: {
+        uint32_t jid = buffer_leer_uint32(pedido);
+        char *nombre = buffer_leer_string(pedido);
+        t_list *fragmentos = buffer_leer_fragmentos(pedido);
+        uint32_t tamanio = tam_total_fragmentos(fragmentos);
+        if (core->job_en_ejecucion != NULL) core->job_en_ejecucion->estadisticas.cantidad_total_syscalls++;
+        if (operacion == SYSCALL_SAVE_CHECKPOINT) {
+            log_info(logger, "## (%u) - Solicitó syscall: SAVE_CHECKPOINT", jid);
+        } else {
+            log_info(logger, "## (%u) - Solicitó syscall: LOAD_CHECKPOINT", jid);
+        }
+
+        //lucas(19/10): reuso la peticion de los servicios, en "archivo" va el nombre del checkpoint
+        core->peticion_pendiente = crear_peticion_servicio(jid, tamanio, fragmentos, nombre);
+        core->servicio_pendiente = operacion;
+        free(nombre); //crear_peticion_servicio hace su propia copia
+        break;
+    }
+
+    case SYSCALL_DELETE_CHECKPOINT: {
+        uint32_t jid = buffer_leer_uint32(pedido);
+        char *nombre = buffer_leer_string(pedido);
+        if (core->job_en_ejecucion != NULL) core->job_en_ejecucion->estadisticas.cantidad_total_syscalls++;
+        log_info(logger, "## (%u) - Solicitó syscall: DELETE_CHECKPOINT", jid);
+
+        //lucas(19/10):no toca memoria, asi que va sin fragmentos (lista vacia)
+        core->peticion_pendiente = crear_peticion_servicio(jid, 0, list_create(), nombre);
+        core->servicio_pendiente = SYSCALL_DELETE_CHECKPOINT;
+        free(nombre);
+        break;
+    }
+
 
     default:
         return false;
