@@ -3,6 +3,13 @@
 
 #include "placa_base.h"
 
+typedef struct {
+    uint32_t marcos_totales;
+    uint32_t marcos_libres;
+    uint32_t marcos_lockeados;
+    uint32_t cantidad_jobs;
+} t_stats_memoria;
+
 void memoria_usuario_inicializar(void); //antes de acptar conexiones
 void memoria_usuario_destruir(void);
 bool memoria_usuario_crear_job(uint32_t jid);
@@ -25,5 +32,12 @@ RESULTADO_OK -> quedó cargada
 RESULTADO_NO_EXISTE -> el Job/página no existe
 RESULTADO_ERROR -> no hay marcos libres ni reemplazables    */
 resultado_operacion memoria_usuario_cargar_pagina(uint32_t jid, uint32_t nro_pagina);
+
+void memoria_usuario_deslockear(uint32_t jid);
+
+void memoria_usuario_obtener_stats(t_stats_memoria *stats);
+
+// recorre los jobs y llama a callback una vez por cada uno
+void memoria_usuario_listar_jobs(void (*callback)(uint32_t jid, uint32_t paginas_residentes, uint32_t paginas_totales));
 
 #endif

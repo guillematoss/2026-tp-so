@@ -632,3 +632,69 @@ void memoria_usuario_finalizar_job(uint32_t jid){
     log_debug(logger, "JID: %u - Memoria de usuario liberada", jid);
 
 }
+
+
+
+void memoria_usuario_deslockear(uint32_t jid) {
+    char *clave = clave_de(jid);
+
+    pthread_mutex_lock(&mutex_memoria);
+
+    t_tabla_paginas *tabla = dictionary_get(tablas_por_job, clave);
+    free(clave);
+
+    if (tabla == NULL) {
+        pthread_mutex_unlock(&mutex_memoria);
+        log_warning(logger, "JID: %u - DESLOCKEAR - el Job no existe", jid);
+        return;
+    }
+
+    for (uint32_t i = 0; i < tabla->cantidad_paginas; i++) {
+        tabla->paginas[i].lockeada = false;
+    }
+
+    pthread_mutex_unlock(&mutex_memoria);
+
+    log_debug(logger, "JID: %u - Páginas deslockeadas", jid);
+}
+
+
+
+void memoria_usuario_obtener_stats(t_stats_memoria *stats) {
+    pthread_mutex_lock(&mutex_memoria);
+
+    stats->marcos_totales = cant_marcos;
+    stats->marcos_libres = 0;
+    stats->marcos_lockeados = 0;
+    for (uint32_t i = 0; i < cant_marcos; i++) {
+        if (!marcos[i].ocupado) {
+            stats->marcos_libres++;
+            continue;
+        }
+        t_pagina *pagina = pagina_de_marco(i);
+        if (pagina != NULL && pagina->lockeada) stats->marcos_lockeados++;
+    }
+    stats->cantidad_jobs = dictionary_size(tablas_por_job);
+
+    pthread_mutex_unlock(&mutex_memoria);
+}
+
+// dictionary_iterator no permite pasar contexto, así que uso una variable estática (siempre se toca con mutex_memoria tomado)
+static void (*callback_listado)(uint32_t, uint32_t, uint32_t);
+
+static void listar_un_job(char *clave, void *valor) {
+    t_tabla_paginas *tabla = valor;
+    uint32_t residentes = 0, totales = 0;
+    for (uint32_t i = 0; i < tabla->cantidad_paginas; i++) {
+        if (tabla->paginas[i].asignada) totales++;
+        if (tabla->paginas[i].presente) residentes++;
+    }
+    callback_listado((uint32_t)strtoul(clave, NULL, 10), residentes, totales);
+}
+
+void memoria_usuario_listar_jobs(void (*callback)(uint32_t, uint32_t, uint32_t)) {
+    pthread_mutex_lock(&mutex_memoria);
+    callback_listado = callback;
+    dictionary_iterator(tablas_por_job, listar_un_job);
+    pthread_mutex_unlock(&mutex_memoria);
+}

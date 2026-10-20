@@ -18,4 +18,7 @@ void offload_leer_pagina(uint32_t slot, void *destino);
 // Escribe TAM_PAGINA bytes desde origen hacia el slot indicado. Aplica RETARDO_OFFLOAD
 void offload_escribir_pagina(uint32_t slot, const void *origen);
 
+
+void offload_obtener_ocupacion(uint32_t *ocupados_out, uint32_t *totales_out);
+
 #endif

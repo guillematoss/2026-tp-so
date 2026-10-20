@@ -110,3 +110,16 @@ void offload_escribir_pagina(uint32_t slot, const void *origen) {
 
     pthread_mutex_unlock(&mutex_offload);
 }
+
+
+
+void offload_obtener_ocupacion(uint32_t *ocupados_out, uint32_t *totales_out) {
+    pthread_mutex_lock(&mutex_offload);
+    uint32_t ocupados = 0;
+    for (uint32_t i = 0; i < cant_slots_offload; i++) {
+        if (slots_ocupados[i]) ocupados++;
+    }
+    *ocupados_out = ocupados;
+    *totales_out = cant_slots_offload;
+    pthread_mutex_unlock(&mutex_offload);
+}
