@@ -16,6 +16,8 @@ int main(int argc, char* argv[]) {
     char* nombre_log = string_from_format("core_%d.log", id_core);
     iniciar_logger(nombre_log, "Core", config);
 
+    free(nombre_log);
+
     inicializar_core();
 
     iniciar_ejecucion();

@@ -71,13 +71,14 @@ void ciclo_de_instruccion() {
     t_traduccion_instruccion *traduccion = validar_y_ejecutar_mmu(&instruccion_decodificada, &estado);
 
     if (traduccion != NULL) {
-      cargar_registros_entrenamiento(instruccion, traduccion);
+      cargar_registros_entrenamiento(&instruccion_decodificada, traduccion);
     } 
 
     if(estado.job_ejecutando) {
         execute(instruccion_decodificada, traduccion, &estado);
     }
 
+    liberar_traduccion(traduccion);
     list_destroy_and_destroy_elements(instruccion_decodificada.parametros, free);
 
     if (estado.job_ejecutando) {
@@ -110,6 +111,8 @@ char* fetch() {
   
   char *instruccion_recibida = buffer_leer_string(&paquete_inst.payload);
   char *instruccion = string_duplicate(instruccion_recibida);
+  
+  free(instruccion_recibida);
 
   liberar_paquete(&paquete_inst);
   return instruccion;
@@ -173,24 +176,31 @@ void execute(t_instruccion instruccion, t_traduccion_instruccion *traduccion, t_
     case OP_FORWARD: {
       log_instruccion_ejecutada("FORWARD", instruccion);
       op_forward(instruccion.parametros, traduccion);
+      registros.pc++;  
       break;
     }
     case OP_BACKWARD: {
       log_instruccion_ejecutada("BACKWARD", instruccion);
       op_backward(instruccion.parametros, traduccion);
+      registros.pc++;  
       break;
     }
     case OP_UPDATE: {
       log_instruccion_ejecutada("UPDATE", instruccion);
       op_update(instruccion.parametros, traduccion);
+      registros.pc++; 
       break;
     }
     case OP_ALLOC: {
       log_instruccion_ejecutada("ALLOC", instruccion);
+      op_alloc(instruccion.parametros);
+      registros.pc++;  
       break;
     }
     case OP_FREE: {
       log_instruccion_ejecutada("FREE", instruccion);
+      op_free(instruccion.parametros);
+      registros.pc++;  
       break;
     }
     case OP_LOAD_BATCH: {
@@ -213,14 +223,17 @@ void execute(t_instruccion instruccion, t_traduccion_instruccion *traduccion, t_
     }
     case OP_SAVE_CHECKPOINT: {
       log_instruccion_ejecutada("SAVE_CHECKPOINT", instruccion);
+      registros.pc++;
       break;
     }
     case OP_LOAD_CHECKPOINT: {
       log_instruccion_ejecutada("LOAD_CHECKPOINT", instruccion);
+      registros.pc++;
       break;
     }
     case OP_DELETE_CHECKPOINT: {
       log_instruccion_ejecutada("DELETE_CHECKPOINT", instruccion);
+      registros.pc++;
       break;
     }
     case OP_INIT_JOB: {
