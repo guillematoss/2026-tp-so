@@ -40,6 +40,7 @@ static void *memoria_datos; // los TAM_MEMORIA bytes reales
 static t_marco *marcos;
 static uint32_t cant_marcos;
 static uint32_t tam_pagina;
+static uint32_t retardo_memoria_ms;
 
 // JID (como string) -> t_tabla_paginas*
 static t_dictionary *tablas_por_job;
@@ -50,6 +51,7 @@ static pthread_mutex_t mutex_memoria;
 static t_algoritmo_reemplazo algoritmo_reemplazo;
 static uint64_t reloj_logico = 0; // siempre se toca con mutex_memoria tomado
 static uint32_t puntero_clock = 0; // idem
+
 
 static uint64_t proximo_tick(void) {
     return ++reloj_logico;
@@ -228,6 +230,7 @@ static resultado_operacion validar_acceso(uint32_t jid, uint32_t direccion_fisic
 void memoria_usuario_inicializar(void) {
     uint32_t tam_memoria = config_get_int_value(config, "TAM_MEMORIA");
     tam_pagina = config_get_int_value(config, "TAM_PAGINA");
+    retardo_memoria_ms = config_get_int_value(config, "RETARDO_MEMORIA");
     cant_marcos = tam_memoria / tam_pagina;
 
     memoria_datos = calloc(1, tam_memoria);
@@ -537,6 +540,8 @@ resultado_operacion memoria_usuario_leer(uint32_t jid, uint32_t direccion_fisica
 
     pthread_mutex_unlock(&mutex_memoria);
 
+    usleep(retardo_memoria_ms * 1000);
+
     // ---------------
     // LOG OBLIGATORIO
     // ---------------
@@ -561,6 +566,8 @@ resultado_operacion memoria_usuario_escribir(uint32_t jid, uint32_t direccion_fi
     pagina->ultimo_acceso = proximo_tick();
 
     pthread_mutex_unlock(&mutex_memoria);
+
+    usleep(retardo_memoria_ms * 1000);
 
     // ---------------
     // LOG OBLIGATORIO

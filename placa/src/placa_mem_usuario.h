@@ -40,4 +40,8 @@ void memoria_usuario_obtener_stats(t_stats_memoria *stats);
 // recorre los jobs y llama a callback una vez por cada uno
 void memoria_usuario_listar_jobs(void (*callback)(uint32_t jid, uint32_t paginas_residentes, uint32_t paginas_totales));
 
+resultado_operacion memoria_usuario_leer(uint32_t jid, uint32_t direccion_fisica, uint32_t  tamanio, void *destino);
+
+resultado_operacion memoria_usuario_escribir(uint32_t jid, uint32_t direccion_fisica, uint32_t  tamanio, const void *contenido);
+
 #endif

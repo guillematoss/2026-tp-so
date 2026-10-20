@@ -233,6 +233,76 @@ static void despachar_operacion(int socket, Paquete *paquete, const char *origen
             break;
         }
 
+        case CARGAR_PAGINA: {
+            uint32_t jid = buffer_leer_uint32(&paquete->payload);
+            uint32_t nro_pagina = buffer_leer_uint32(&paquete->payload);
+
+            log_debug(logger, "Solicitud CARGAR_PAGINA de %s: JID %u, Pagina %u", origen, jid, nro_pagina);
+
+            resultado_operacion resultado = memoria_usuario_cargar_pagina(jid, nro_pagina);
+
+            Paquete respuesta;
+            crear_paquete(&respuesta, RESPUESTA_CARGAR_PAGINA);
+            buffer_agregar_uint32(&respuesta.payload, (uint32_t)resultado);
+
+            enviar_paquete(socket, &respuesta);
+            liberar_paquete(&respuesta);
+            break;
+        
+        }
+
+        case LEER_MEMORIA: {
+            uint32_t jid = buffer_leer_uint32(&paquete->payload);
+            uint32_t direccion_fisica = buffer_leer_uint32(&paquete->payload);
+            uint32_t tamanio = buffer_leer_uint32(&paquete->payload);
+
+            log_debug(logger, "Solicitud LEER_MEMORIA de %s: JID %u, Dir Física %u, Tamaño %u", origen, jid, direccion_fisica, tamanio);
+
+            void *buffer_lectura = calloc(1,tamanio);
+            memoria_usuario_leer(jid, direccion_fisica, tamanio, buffer_lectura);
+
+            Paquete respuesta;
+            crear_paquete(&respuesta, RESPUESTA_LEER_MEMORIA);
+            buffer_agregar(&respuesta.payload, buffer_lectura, tamanio);
+            enviar_paquete(socket, &respuesta);
+            liberar_paquete(&respuesta);
+            free(buffer_lectura);
+            break;
+        }
+
+        case ESCRIBIR_MEMORIA: {
+
+            uint32_t jid = buffer_leer_uint32(&paquete->payload);
+            uint32_t direccion_fisica = buffer_leer_uint32(&paquete->payload);
+            uint32_t tamanio = buffer_leer_uint32(&paquete->payload);
+
+            void *contenido = malloc(tamanio);
+            buffer_leer(&paquete->payload, contenido, tamanio);
+
+            log_debug(logger, "Solicitud ESCRIBIR_MEMORIA de %s: JID %u, Dir Física %u, Tamaño %u", origen, jid, direccion_fisica, tamanio);
+
+            resultado_operacion resultado = memoria_usuario_escribir(jid, direccion_fisica, tamanio, contenido);
+            free(contenido);
+
+            Paquete respuesta;
+            crear_paquete(&respuesta, RESPUESTA_ESCRIBIR_MEMORIA);
+            buffer_agregar_uint32(&respuesta.payload, (uint32_t)resultado);
+            enviar_paquete(socket, &respuesta);
+            liberar_paquete(&respuesta);
+            break;
+
+
+        }
+
+        case DESLOCKEAR_PAGINAS: {
+            uint32_t jid = buffer_leer_uint32(&paquete->payload);
+            log_debug(logger, "Solicitud DESLOCKEAR_PAGINAS recibida  de %s: JID %u", origen, jid);
+
+            memoria_usuario_deslockear(jid);
+
+            break;
+        }
+
         default:
             log_warning(logger, "%s mandó un op_code desconocido: %d", origen, paquete->codigo_operacion);
             break;
