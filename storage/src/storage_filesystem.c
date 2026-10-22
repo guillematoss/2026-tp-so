@@ -7,9 +7,15 @@
 static bool asegurar_directorio_storage(const char *ruta);
 static bool escribir_ceros(FILE *archivo, uint32_t cantidad);
 static bool escribir_valor_fat(FILE *archivo, uint32_t valor);
+static bool es_bloque_de_datos(uint32_t nro_bloque);
 
 bool inicializar_filesystem(void) {
     if (!asegurar_directorio_storage(configuracion.path_storage)) {
+        return false;
+    }
+
+    if (configuracion.path_storage == NULL || configuracion.tam_bloque <= 0 || configuracion.cant_bloques <= 0 ||
+         configuracion.bloques_directorio < 0 || configuracion.bloques_directorio >= configuracion.cant_bloques) {
         return false;
     }
 
@@ -24,16 +30,19 @@ bool inicializar_filesystem(void) {
 
     snprintf(ruta_filesystem, sizeof(ruta_filesystem), "%s%sfilesystem.bin", configuracion.path_storage, separador);
 
-    FILE *archivo = fopen(ruta_filesystem, "rb+");
-    if (archivo != NULL) {
-        fclose(archivo);
+    archivo_filesystem = fopen(ruta_filesystem, "rb+");
+
+    if (archivo_filesystem != NULL) {
         return true;
     }
 
-    archivo = fopen(ruta_filesystem, "wb+");
-    if (archivo == NULL) {
+    archivo_filesystem = fopen(ruta_filesystem, "wb+");
+
+    if (archivo_filesystem == NULL) {
         return false;
     }
+
+    FILE *archivo = archivo_filesystem;
 
     uint32_t tam_bloque = (uint32_t) configuracion.tam_bloque;
     uint32_t cant_bloques = (uint32_t) configuracion.cant_bloques;
@@ -68,15 +77,21 @@ bool inicializar_filesystem(void) {
         return false;
     }
 
-    uint32_t bloques_reservados_fat = 1 + bloques_fat;
-    uint32_t primer_bloque_directorio = bloques_reservados_fat;
+    uint32_t bloques_reservados = 1 + bloques_fat + bloques_directorio;
+
+    if (bloques_reservados >= cant_bloques) {
+        fclose(archivo);
+        return false;
+    }
+
+    uint32_t primer_bloque_directorio = bloques_reservados;
     uint32_t ultimo_bloque_directorio = primer_bloque_directorio + bloques_directorio;
 
     for (uint32_t bloque = 0; bloque < cant_bloques; bloque++) {
         uint32_t valor_fat = 0;
 
         bool es_superbloque = bloque == 0;
-        bool es_fat = bloque >= 1 && bloque < bloques_reservados_fat;
+        bool es_fat = bloque >= 1 && bloque < bloques_reservados;
         bool es_directorio = bloque >= primer_bloque_directorio && bloque < ultimo_bloque_directorio;
 
         if (es_superbloque || es_fat || es_directorio) {
@@ -118,7 +133,6 @@ bool inicializar_filesystem(void) {
         return false;
     }
 
-    fclose(archivo);
     return true;
 }
 
@@ -130,7 +144,18 @@ static bool asegurar_directorio_storage(const char *ruta) {
         return true;
     }
 
-    return mkdir(ruta, 0777) == 0;
+    if (mkdir(ruta, 0777) == 0) {
+        return true;
+    }
+
+    directorio = opendir(ruta);
+
+    if (directorio == NULL) {
+        return false;
+    }
+
+    closedir(directorio);
+    return true;
 }
 
 static bool escribir_ceros(FILE *archivo, uint32_t cantidad) {
@@ -229,36 +254,141 @@ bool deserializar_entrada_directorio(FILE *archivo, t_entrada_directorio *entrad
     return true;
 }
 
-uint32_t leer_entrada_fat(FILE *archivo, uint32_t nro_entrada) {
+bool leer_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t *valor) {
+    if (nro_entrada >= (uint32_t) configuracion.cant_bloques) {
+        return false;
+    }
+
+    long offset = (long) configuracion.tam_bloque + (long) nro_entrada * sizeof(uint32_t);
+
     usleep((useconds_t) configuracion.retardo_acceso_bloque * 1000);
 
-    long offset = (long) configuracion.tam_bloque + ((long) nro_entrada * sizeof(uint32_t));
+    if (fseek(archivo, offset, SEEK_SET) != 0 || fread(valor, sizeof(uint32_t), 1, archivo) != 1) {
+        return false;
+    }
 
-    uint32_t valor;
+    *valor &= MASCARA_FAT;
 
-    fseek(archivo, offset, SEEK_SET);
-    fread(&valor, sizeof(uint32_t), 1, archivo);
+    log_info(logger, "## Acceso FAT - Entrada: %u - Valor: 0x%08X", nro_entrada, *valor);
 
-    return valor & MASCARA_FAT;
+    return true;
 }
 
 void escribir_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t valor) {
-    usleep((useconds_t) configuracion.retardo_acceso_bloque * 1000);
-
-    long offset = (long) configuracion.tam_bloque + ((long) nro_entrada * sizeof(uint32_t));
+    long offset = (long) configuracion.tam_bloque + (long) nro_entrada * sizeof(uint32_t);
 
     valor &= MASCARA_FAT;
 
-    fseek(archivo, offset, SEEK_SET);
-    fwrite(&valor, sizeof(uint32_t), 1, archivo);
+    usleep((useconds_t) configuracion.retardo_acceso_bloque * 1000);
+
+    if (fseek(archivo, offset, SEEK_SET) != 0) {
+        return;
+    }
+
+    if (fwrite(&valor, sizeof(uint32_t), 1, archivo) != 1) {
+        return;
+    }
+
+    log_info(logger, "## Acceso FAT - Entrada: %u - Valor: 0x%08X", nro_entrada, valor);
 }
 
 uint32_t buscar_bloque_libre_fat(FILE *archivo) {
+    uint32_t valor;
+
     for (uint32_t entrada = 0; entrada < (uint32_t) configuracion.cant_bloques; entrada++) {
-        if (leer_entrada_fat(archivo, entrada) == 0) {
+        if (!leer_entrada_fat(archivo, entrada, &valor)) {
+            return UINT32_MAX;
+        }
+
+        if (valor == 0) {
             return entrada;
         }
     }
 
     return UINT32_MAX;
+}
+
+uint32_t cantidad_entradas_directorio(void) {
+    return ((uint32_t) configuracion.bloques_directorio * (uint32_t) configuracion.tam_bloque) / sizeof(t_entrada_directorio);
+}
+
+static uint32_t calcular_bloques_fat(void) {
+    uint32_t bytes_fat = (uint32_t) configuracion.cant_bloques * sizeof(uint32_t);
+    return (bytes_fat + configuracion.tam_bloque - 1) / configuracion.tam_bloque;
+}
+
+bool leer_bloque_datos(FILE *archivo, uint32_t nro_bloque, void *buffer) {
+    if (!es_bloque_de_datos(nro_bloque) || buffer == NULL) {
+        return false;
+    }
+    
+    long offset = (long) nro_bloque * (long) configuracion.tam_bloque;
+
+    usleep((useconds_t) configuracion.retardo_acceso_bloque * 1000);
+
+    if (fseek(archivo, offset, SEEK_SET) != 0) {
+        return false;
+    }
+
+    return fread(buffer, configuracion.tam_bloque, 1, archivo) == 1;
+}
+
+bool escribir_bloque_datos(FILE *archivo, uint32_t nro_bloque, const void *buffer) {
+    if (!es_bloque_de_datos(nro_bloque) || buffer == NULL) {
+        return false;
+    }
+
+    long offset = (long) nro_bloque * (long) configuracion.tam_bloque;
+
+    usleep((useconds_t) configuracion.retardo_acceso_bloque * 1000);
+
+    if (fseek(archivo, offset, SEEK_SET) != 0) {
+        return false;
+    }
+
+    return fwrite(buffer, configuracion.tam_bloque, 1, archivo) == 1;
+}
+
+static bool es_bloque_de_datos(uint32_t nro_bloque) {
+    uint32_t bloques_fat = ((uint32_t) configuracion.cant_bloques * sizeof(uint32_t) + configuracion.tam_bloque - 1) / configuracion.tam_bloque;
+
+    uint32_t primer_bloque_datos = 1 + bloques_fat + configuracion.bloques_directorio;
+
+    return nro_bloque >= primer_bloque_datos && nro_bloque < (uint32_t) configuracion.cant_bloques;
+}
+
+bool leer_entrada_directorio(FILE *archivo, uint32_t indice, t_entrada_directorio *entrada) {
+    uint32_t bloques_fat = calcular_bloques_fat();
+
+    if (archivo == NULL || entrada == NULL || indice >= cantidad_entradas_directorio()) {
+        return false;
+    }
+
+    long offset = (long) (1 + bloques_fat) * (long) configuracion.tam_bloque + (long) indice * sizeof(t_entrada_directorio);
+
+    usleep((useconds_t) configuracion.retardo_acceso_bloque * 1000);
+
+    if (fseek(archivo, offset, SEEK_SET) != 0) {
+        return false;
+    }
+
+    return deserializar_entrada_directorio(archivo, entrada);
+}
+
+bool escribir_entrada_directorio(FILE *archivo, uint32_t indice, const t_entrada_directorio *entrada) {
+    uint32_t bloques_fat = calcular_bloques_fat();
+
+    if (archivo == NULL || entrada == NULL || indice >= cantidad_entradas_directorio()) {
+        return false;
+    }
+
+    long offset = (long) (1 + bloques_fat) * (long) configuracion.tam_bloque + (long) indice * sizeof(t_entrada_directorio);
+
+    usleep((useconds_t) configuracion.retardo_acceso_bloque * 1000);
+
+    if (fseek(archivo, offset, SEEK_SET) != 0) {
+        return false;
+    }
+
+    return serializar_entrada_directorio(archivo, entrada);
 }

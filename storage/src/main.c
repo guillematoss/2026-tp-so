@@ -9,6 +9,14 @@ int main(int argc, char* argv[]) {
     char *ruta_config = argv[1];
     inicializar_storage(ruta_config);
 
+    if (!inicializar_filesystem()) {
+        finalizar_storage();
+        return EXIT_FAILURE;
+    }
+    
+    pthread_t hilo_consola;
+    pthread_create(&hilo_consola, NULL, iniciar_consola, NULL);
+
     escuchar_planificador();
 
     finalizar_storage();
@@ -17,6 +25,4 @@ int main(int argc, char* argv[]) {
 }
 
 
-//Chequear otra vez lo último agregado
-//Chequear tamaño de bloque, por que long y no int en leer_entrada_fat de storage_filesystem.c
-//Quedé por la 4ta fase
+//Chequear lo de la función de la conexión que pasó franco

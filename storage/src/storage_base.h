@@ -3,6 +3,8 @@
 
 #include <utils/base.h>
 #include <utils/conexion.h>
+#include <readline/readline.h>
+#include <readline/history.h>
 
 typedef struct {
     char* puerto_escucha;
@@ -17,6 +19,8 @@ typedef struct {
 
 extern t_configuracion_storage configuracion;
 extern t_config *config;
+extern FILE *archivo_filesystem;
+extern pthread_mutex_t mutex_filesystem;
 
 void inicializar_storage(char *ruta_config);
 void finalizar_storage(void);

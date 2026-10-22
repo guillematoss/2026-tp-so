@@ -16,6 +16,7 @@
 #include <sys/stat.h>
 #include <stdbool.h>
 #include <dirent.h>
+#include <limits.h>
 
 //commons
 #include <commons/config.h>

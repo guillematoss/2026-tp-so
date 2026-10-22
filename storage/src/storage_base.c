@@ -2,6 +2,8 @@
 
 t_configuracion_storage configuracion;
 t_config *config = NULL;
+FILE *archivo_filesystem = NULL;
+pthread_mutex_t mutex_filesystem = PTHREAD_MUTEX_INITIALIZER;
 
 void inicializar_storage(char* ruta_config){
     config = iniciar_config(ruta_config);
@@ -20,6 +22,12 @@ void inicializar_storage(char* ruta_config){
 
 void finalizar_storage(void) {
     log_info(logger, "Finalizando STORAGE");
+
+    if (archivo_filesystem != NULL) {
+        fclose(archivo_filesystem);
+        archivo_filesystem = NULL;
+    }
+
     config_destroy(config);
     log_destroy(logger);
 }

@@ -21,13 +21,18 @@ typedef struct {
     uint32_t primer_bloque_datos;
 } t_entrada_directorio;
 
-bool inicializar_filesystem(void);
-bool serializar_superbloque(FILE *archivo, const t_superbloque *superbloque);
-bool deserializar_superbloque(FILE *archivo, t_superbloque *superbloque);
-bool serializar_entrada_directorio(FILE *archivo, const t_entrada_directorio *entrada);
-bool deserializar_entrada_directorio(FILE *archivo, t_entrada_directorio *entrada);
-uint32_t leer_entrada_fat(FILE *archivo, uint32_t nro_entrada);
-void escribir_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t valor);
+uint32_t cantidad_entradas_directorio(void);
+bool escribir_entrada_directorio(FILE *archivo, uint32_t indice, const t_entrada_directorio *entrada);
+bool leer_entrada_directorio(FILE *archivo, uint32_t indice, t_entrada_directorio *entrada);
+bool escribir_bloque_datos(FILE *archivo, uint32_t nro_bloque, const void *buffer);
+bool leer_bloque_datos(FILE *archivo, uint32_t nro_bloque, void *buffer);
 uint32_t buscar_bloque_libre_fat(FILE *archivo);
+void escribir_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t valor);
+bool leer_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t *valor);
+bool deserializar_entrada_directorio(FILE *archivo, t_entrada_directorio *entrada);
+bool serializar_entrada_directorio(FILE *archivo, const t_entrada_directorio *entrada);
+bool deserializar_superbloque(FILE *archivo, t_superbloque *superbloque);
+bool serializar_superbloque(FILE *archivo, const t_superbloque *superbloque);
+bool inicializar_filesystem(void);
 
 #endif
