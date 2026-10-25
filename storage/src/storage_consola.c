@@ -204,6 +204,10 @@ static void comando_write(char *nombre, char *contenido_hex) {
         return;
     }
 
+    if (existe) {
+        liberar_cadena_fat(archivo_filesystem, entrada_anterior.primer_bloque_datos);
+    }
+
     uint32_t bloque = buscar_bloque_libre_fat(archivo_filesystem);
     if (bloque == UINT32_MAX) {
         printf("No hay bloques libres\n");
@@ -239,12 +243,7 @@ static void comando_write(char *nombre, char *contenido_hex) {
 
     if (!escribir_entrada_directorio(archivo_filesystem, indice_directorio, &nueva_entrada)) {
         printf("Error escribiendo la entrada del directorio\n");
-        escribir_entrada_fat(archivo_filesystem, bloque, VALOR_BLOQUE_LIBRE);
         return;
-    }
-
-    if (existe) {
-        liberar_cadena_fat(archivo_filesystem, entrada_anterior.primer_bloque_datos);
     }
 
     fflush(archivo_filesystem);

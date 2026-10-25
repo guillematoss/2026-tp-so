@@ -247,7 +247,11 @@ uint32_t cantidad_entradas_directorio(void) {
 
 static uint32_t calcular_bloques_fat(void) {
     uint32_t bytes_fat = (uint32_t) configuracion.cant_bloques * sizeof(uint32_t);
-    return (bytes_fat + configuracion.tam_bloque - 1) / configuracion.tam_bloque;
+    uint32_t bloques = bytes_fat / configuracion.tam_bloque;
+    if (bytes_fat % configuracion.tam_bloque != 0) {
+        bloques++;
+    }
+    return bloques;
 }
 
 static bool es_bloque_de_datos(uint32_t nro_bloque) {
