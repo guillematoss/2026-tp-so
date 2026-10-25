@@ -6,9 +6,10 @@
 #define FIRMA_FILESYSTEM "FAT32_TRAIN"
 #define TAM_FIRMA_FILESYSTEM 11
 #define TAM_NOMBRE_CHECKPOINT 23
+#define TAM_ENTRADA_DIRECTORIO 32
 
 typedef struct {
-    char firma[TAM_FIRMA_FILESYSTEM];
+    char firma[TAM_FIRMA_FILESYSTEM + 1];
     uint32_t tam_bloque;
     uint32_t cant_bloques;
     uint32_t bloques_directorio;
