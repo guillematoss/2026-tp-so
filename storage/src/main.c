@@ -16,6 +16,7 @@ int main(int argc, char* argv[]) {
     
     pthread_t hilo_consola;
     pthread_create(&hilo_consola, NULL, iniciar_consola, NULL);
+    pthread_detach(hilo_consola);
 
     escuchar_planificador();
 

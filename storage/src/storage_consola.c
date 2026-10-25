@@ -1,13 +1,9 @@
 #include "storage_consola.h"
 
-#define VALOR_BLOQUE_LIBRE 0x00000000
-#define VALOR_FIN_CHECKPOINT 0x0FFFFFFF
-#define VALOR_BLOQUE_RESERVADO 0x0FFFFFFE
-
-static bool buscar_checkpoint(const char *nombre, uint32_t *indice, t_entrada_directorio *entrada);
+static bool buscar_checkpoint(char *nombre, uint32_t *indice, t_entrada_directorio *entrada);
 static bool buscar_entrada_libre(uint32_t *indice);
-static int convertir_hexadecimal(const char *texto, uint8_t *buffer, size_t capacidad);
-static bool liberar_cadena_fat(FILE *archivo, uint32_t primer_bloque);
+static int convertir_hexadecimal(char *texto, uint8_t *buffer, int capacidad);
+static bool liberar_cadena_fat(uint32_t primer_bloque);
 static void ejecutar_comando(char *linea);
 static void comando_info(void);
 static void comando_ls(void);
@@ -65,7 +61,7 @@ static void ejecutar_comando(char *linea) {
 static void comando_info(void) {
     t_superbloque superbloque;
 
-    if (archivo_filesystem == NULL || fseek(archivo_filesystem, 0, SEEK_SET) != 0 || !deserializar_superbloque(archivo_filesystem, &superbloque)) {
+    if (fseek(archivo_filesystem, 0, SEEK_SET) != 0 || !deserializar_superbloque(archivo_filesystem, &superbloque)) {
         printf("Error leyendo el superbloque\n");
         return;
     }
@@ -91,7 +87,8 @@ static void comando_ls(void) {
         }
 
         if (entrada.estado == 1) {
-            printf("%s - %u bytes - primer bloque: %u\n", entrada.nombre, entrada.tam_checkpoint, entrada.primer_bloque_datos);
+            printf("Entrada %u (Estado: %u) - Nombre: %s - Tamaño: %u bytes - Primer bloque: %u\n",
+                   i, entrada.estado, entrada.nombre, entrada.tam_checkpoint, entrada.primer_bloque_datos);
         }
     }
 }
@@ -127,11 +124,7 @@ static void comando_cat(char *nombre, char *cantidad_texto) {
         return;
     }
 
-    uint8_t *buffer = malloc((size_t) configuracion.tam_bloque);
-    if (buffer == NULL) {
-        return;
-    }
-
+    uint8_t *buffer = malloc(configuracion.tam_bloque);
     uint32_t bloque_actual = entrada.primer_bloque_datos;
     uint32_t bytes_restantes = cantidad_a_leer;
 
@@ -182,14 +175,14 @@ static void comando_write(char *nombre, char *contenido_hex) {
         return;
     }
 
-    size_t longitud_nombre = strlen(nombre);
+    int longitud_nombre = strlen(nombre);
     if (longitud_nombre == 0 || longitud_nombre >= TAM_NOMBRE_CHECKPOINT) {
         printf("Nombre de checkpoint invalido\n");
         return;
     }
 
     uint8_t contenido[20];
-    int cantidad_bytes = convertir_hexadecimal(contenido_hex, contenido, sizeof(contenido));
+    int cantidad_bytes = convertir_hexadecimal(contenido_hex, contenido, 20);
     if (cantidad_bytes < 0) {
         printf("Contenido hexadecimal invalido\n");
         return;
@@ -205,7 +198,7 @@ static void comando_write(char *nombre, char *contenido_hex) {
     }
 
     if (existe) {
-        liberar_cadena_fat(archivo_filesystem, entrada_anterior.primer_bloque_datos);
+        liberar_cadena_fat(entrada_anterior.primer_bloque_datos);
     }
 
     uint32_t bloque = buscar_bloque_libre_fat(archivo_filesystem);
@@ -214,12 +207,8 @@ static void comando_write(char *nombre, char *contenido_hex) {
         return;
     }
 
-    uint8_t *buffer = calloc(1, (size_t) configuracion.tam_bloque);
-    if (buffer == NULL) {
-        return;
-    }
-
-    memcpy(buffer, contenido, (size_t) cantidad_bytes);
+    uint8_t *buffer = calloc(1, configuracion.tam_bloque);
+    memcpy(buffer, contenido, cantidad_bytes);
 
     if (!escribir_bloque_datos(archivo_filesystem, bloque, buffer)) {
         printf("Error escribiendo el bloque de datos\n");
@@ -228,18 +217,15 @@ static void comando_write(char *nombre, char *contenido_hex) {
     }
 
     log_info(logger, "## Acceso Bloque - Checkpoint: %s - Bloque: %u", nombre, bloque);
-
     free(buffer);
 
     escribir_entrada_fat(archivo_filesystem, bloque, VALOR_FIN_CHECKPOINT);
 
-    t_entrada_directorio nueva_entrada = {
-        .estado = 1,
-        .nombre = {0},
-        .tam_checkpoint = (uint32_t) cantidad_bytes,
-        .primer_bloque_datos = bloque
-    };
-    memcpy(nueva_entrada.nombre, nombre, longitud_nombre);
+    t_entrada_directorio nueva_entrada = {0};
+    nueva_entrada.estado = 1;
+    strcpy(nueva_entrada.nombre, nombre);
+    nueva_entrada.tam_checkpoint = (uint32_t) cantidad_bytes;
+    nueva_entrada.primer_bloque_datos = bloque;
 
     if (!escribir_entrada_directorio(archivo_filesystem, indice_directorio, &nueva_entrada)) {
         printf("Error escribiendo la entrada del directorio\n");
@@ -270,7 +256,7 @@ static void comando_rm(char *nombre) {
         return;
     }
 
-    if (!liberar_cadena_fat(archivo_filesystem, entrada.primer_bloque_datos)) {
+    if (!liberar_cadena_fat(entrada.primer_bloque_datos)) {
         printf("No se pudo liberar la cadena FAT\n");
         return;
     }
@@ -292,14 +278,14 @@ static int valor_hexadecimal(char caracter) {
     return -1;
 }
 
-static int convertir_hexadecimal(const char *texto, uint8_t *buffer, size_t capacidad) {
-    size_t longitud = strlen(texto);
+static int convertir_hexadecimal(char *texto, uint8_t *buffer, int capacidad) {
+    int longitud = strlen(texto);
 
     if (longitud == 0 || longitud % 2 != 0 || longitud / 2 > capacidad) {
         return -1;
     }
 
-    for (size_t i = 0; i < longitud / 2; i++) {
+    for (int i = 0; i < longitud / 2; i++) {
         int alto = valor_hexadecimal(texto[i * 2]);
         int bajo = valor_hexadecimal(texto[i * 2 + 1]);
 
@@ -310,10 +296,10 @@ static int convertir_hexadecimal(const char *texto, uint8_t *buffer, size_t capa
         buffer[i] = (uint8_t) ((alto << 4) | bajo);
     }
 
-    return (int) (longitud / 2);
+    return longitud / 2;
 }
 
-static bool buscar_checkpoint(const char *nombre, uint32_t *indice, t_entrada_directorio *entrada) {
+static bool buscar_checkpoint(char *nombre, uint32_t *indice, t_entrada_directorio *entrada) {
     for (uint32_t i = 0; i < cantidad_entradas_directorio(); i++) {
         t_entrada_directorio actual;
 
@@ -346,17 +332,17 @@ static bool buscar_entrada_libre(uint32_t *indice) {
     return false;
 }
 
-static bool liberar_cadena_fat(FILE *archivo, uint32_t primer_bloque) {
+static bool liberar_cadena_fat(uint32_t primer_bloque) {
     uint32_t bloque_actual = primer_bloque;
 
     while (bloque_actual < (uint32_t) configuracion.cant_bloques) {
         uint32_t siguiente;
 
-        if (!leer_entrada_fat(archivo, bloque_actual, &siguiente)) {
+        if (!leer_entrada_fat(archivo_filesystem, bloque_actual, &siguiente)) {
             return false;
         }
 
-        escribir_entrada_fat(archivo, bloque_actual, VALOR_BLOQUE_LIBRE);
+        escribir_entrada_fat(archivo_filesystem, bloque_actual, VALOR_BLOQUE_LIBRE);
 
         if (siguiente == VALOR_FIN_CHECKPOINT) {
             return true;
