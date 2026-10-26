@@ -74,6 +74,12 @@ bool inicializar_filesystem(void) {
         }
     }
 
+    //Bloques de Datos (inicializados en cero para completar el volumen)
+    uint32_t bloques_datos = cant_bloques - bloques_reservados;
+    if (!escribir_ceros(archivo_filesystem, bloques_datos * tam_bloque)) {
+        return false;
+    }
+
     fflush(archivo_filesystem);
     return true;
 }
