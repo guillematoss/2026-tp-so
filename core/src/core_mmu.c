@@ -143,6 +143,8 @@ t_list *traducir_rango(uint32_t direccion_logica, uint32_t tamanio, t_estado_eje
             pag_page_fault = nro_pagina;
             list_destroy_and_destroy_elements(fragmentos, free);
             return NULL;
+        } else {
+            pags_lockeadas = true;
         }
 
         uint32_t espacio_en_pagina = tam_pagina - desplazamiento;

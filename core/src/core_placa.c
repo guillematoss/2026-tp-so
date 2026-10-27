@@ -2,6 +2,7 @@
 
 uint32_t tam_pagina;
 uint32_t pag_page_fault;
+bool pags_lockeadas;
 
 uint32_t leer_valor_de_placa(t_list *fragmentos) {
     uint32_t valor = 0;
@@ -119,4 +120,17 @@ void escribir_valor_en_placa(uint32_t jid, t_list *fragmentos, uint8_t *datos) {
 
         offset += fragmento->tamanio;
     }
+}
+
+void solicitar_deslockeo(uint32_t jid) {
+    Paquete paquete;
+    crear_paquete(&paquete, DESLOCKEAR_PAGINAS);
+    buffer_agregar_uint32(&paquete.payload, jid);
+
+    enviar_paquete(socket_placa, &paquete);
+
+    liberar_paquete(&paquete);
+
+    return;
+
 }

@@ -5,13 +5,15 @@ uint32_t jid_actual;
 t_registros registros;
 
 bool hay_interrupcion;
-
+bool syscall_memoria;
 
 void iniciar_ejecucion() {
 
     pthread_t hilo_interrupciones;
     pthread_create(&hilo_interrupciones, NULL, escuchar_interrupciones, NULL);
     pthread_detach(hilo_interrupciones);
+
+
 
     while(1){
         if(!esperar_jid()) {
@@ -42,6 +44,14 @@ bool esperar_jid() {
 }
 
 void enviar_contexto_actualizado(motivo_devolucion motivo) {
+
+    if(pags_lockeadas && !syscall_memoria) {
+      solicitar_deslockeo(jid_actual);
+      pags_lockeadas = false;
+    }  
+
+    syscall_memoria = false;
+
     Paquete paquete;
     crear_paquete(&paquete, DEVOLVER_JOB);
     buffer_agregar_uint32(&paquete.payload, jid_actual);
@@ -61,6 +71,8 @@ void enviar_contexto_actualizado(motivo_devolucion motivo) {
 void ciclo_de_instruccion() {
   t_estado_ejecucion estado;
   estado.job_ejecutando = true;
+  pags_lockeadas = false;
+  syscall_memoria = false;
   
   while (estado.job_ejecutando) {
     char *instruccion = fetch();
@@ -80,6 +92,11 @@ void ciclo_de_instruccion() {
 
     liberar_traduccion(traduccion);
     list_destroy_and_destroy_elements(instruccion_decodificada.parametros, free);
+
+    if (estado.job_ejecutando && pags_lockeadas) {
+      solicitar_deslockeo(jid_actual);
+      pags_lockeadas = false;
+    }
 
     if (estado.job_ejecutando) {
       check_interrupt(&estado);
@@ -206,6 +223,7 @@ void execute(t_instruccion instruccion, t_traduccion_instruccion *traduccion, t_
     case OP_LOAD_BATCH: {
       log_instruccion_ejecutada("LOAD_BATCH", instruccion);
       op_load_batch(instruccion.parametros, traduccion, estado);
+      syscall_memoria = true;
       registros.pc++;
       break;
     }
@@ -213,21 +231,25 @@ void execute(t_instruccion instruccion, t_traduccion_instruccion *traduccion, t_
       log_instruccion_ejecutada("LABEL", instruccion);
       op_label(traduccion, estado);
       registros.pc++;
+      syscall_memoria = true;
       break;
     }
     case OP_REPORT: {
       log_instruccion_ejecutada("REPORT", instruccion);
       op_report(traduccion, estado);
+      syscall_memoria = true;
       registros.pc++;
       break;
     }
     case OP_SAVE_CHECKPOINT: {
       log_instruccion_ejecutada("SAVE_CHECKPOINT", instruccion);
+      syscall_memoria = true;
       registros.pc++;
       break;
     }
     case OP_LOAD_CHECKPOINT: {
       log_instruccion_ejecutada("LOAD_CHECKPOINT", instruccion);
+      syscall_memoria = true;
       registros.pc++;
       break;
     }
