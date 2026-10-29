@@ -198,3 +198,58 @@ void op_free(t_list *parametros) {
     esperar_paquete(&respuesta, RESPUESTA_FREE, socket_plani);
     liberar_paquete(&respuesta);
 }
+
+void op_save_checkpoint(t_list *parametros, t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado) {
+    char *nombre = list_get(parametros, 0);
+    char *str_tam = list_get(parametros, 2);
+
+    uint32_t tamanio = resolver_valor(str_tam);
+
+    Paquete paquete;
+    crear_paquete(&paquete, SYSCALL_SAVE_CHECKPOINT);
+    buffer_agregar_uint32(&paquete.payload, jid_actual);
+    buffer_agregar_string(&paquete.payload, nombre);
+    buffer_agregar_uint32(&paquete.payload, tamanio);
+    buffer_agregar_fragmentos(&paquete.payload, traduccion->direcciones[0]->fragmentos);
+
+    enviar_paquete(socket_plani, &paquete);
+    liberar_paquete(&paquete);
+
+    estado->job_ejecutando = false;
+    estado->motivo = MOTIVO_SYSCALL_BLOQUEANTE;
+}
+
+void op_load_checkpoint(t_list *parametros, t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado) {
+    char *nombre = list_get(parametros, 0);
+    char *str_tam = list_get(parametros, 2);
+
+    uint32_t tamanio = resolver_valor(str_tam);
+
+    Paquete paquete;
+    crear_paquete(&paquete, SYSCALL_LOAD_CHECKPOINT);
+    buffer_agregar_uint32(&paquete.payload, jid_actual);
+    buffer_agregar_string(&paquete.payload, nombre);
+    buffer_agregar_uint32(&paquete.payload, tamanio);
+    buffer_agregar_fragmentos(&paquete.payload, traduccion->direcciones[0]->fragmentos);
+
+    enviar_paquete(socket_plani, &paquete);
+    liberar_paquete(&paquete);
+
+    estado->job_ejecutando = false;
+    estado->motivo = MOTIVO_SYSCALL_BLOQUEANTE;
+}
+
+void op_delete_checkpoint(t_list *parametros, t_estado_ejecucion *estado) {
+    char *nombre = list_get(parametros, 0);
+
+    Paquete paquete;
+    crear_paquete(&paquete, SYSCALL_DELETE_CHECKPOINT);
+    buffer_agregar_uint32(&paquete.payload, jid_actual);
+    buffer_agregar_string(&paquete.payload, nombre);
+
+    enviar_paquete(socket_plani, &paquete);
+    liberar_paquete(&paquete);
+
+    estado->job_ejecutando = false;
+    estado->motivo = MOTIVO_SYSCALL_BLOQUEANTE;
+}

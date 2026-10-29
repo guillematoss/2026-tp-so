@@ -243,18 +243,21 @@ void execute(t_instruccion instruccion, t_traduccion_instruccion *traduccion, t_
     }
     case OP_SAVE_CHECKPOINT: {
       log_instruccion_ejecutada("SAVE_CHECKPOINT", instruccion);
+      op_save_checkpoint(instruccion.parametros, traduccion, estado);
       syscall_memoria = true;
       registros.pc++;
       break;
     }
     case OP_LOAD_CHECKPOINT: {
       log_instruccion_ejecutada("LOAD_CHECKPOINT", instruccion);
+      op_load_checkpoint(instruccion.parametros, traduccion, estado);
       syscall_memoria = true;
       registros.pc++;
       break;
     }
     case OP_DELETE_CHECKPOINT: {
       log_instruccion_ejecutada("DELETE_CHECKPOINT", instruccion);
+      op_delete_checkpoint(instruccion.parametros, estado);
       registros.pc++;
       break;
     }
