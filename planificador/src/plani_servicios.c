@@ -105,7 +105,9 @@ static void *correr_loader(void *argumentos) {
         free(datos);
 
         solicitar_deslockeo_de_paginas(peticion->jid);   
+        desbloquear_job_a_ready(peticion->jid);
         destruir_peticion_servicio(peticion);
+
     }
     return NULL;
 }
