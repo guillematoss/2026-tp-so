@@ -201,15 +201,11 @@ void op_free(t_list *parametros) {
 
 void op_save_checkpoint(t_list *parametros, t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado) {
     char *nombre = list_get(parametros, 0);
-    char *str_tam = list_get(parametros, 2);
-
-    uint32_t tamanio = resolver_valor(str_tam);
 
     Paquete paquete;
     crear_paquete(&paquete, SYSCALL_SAVE_CHECKPOINT);
     buffer_agregar_uint32(&paquete.payload, jid_actual);
     buffer_agregar_string(&paquete.payload, nombre);
-    buffer_agregar_uint32(&paquete.payload, tamanio);
     buffer_agregar_fragmentos(&paquete.payload, traduccion->direcciones[0]->fragmentos);
 
     enviar_paquete(socket_plani, &paquete);
@@ -221,15 +217,11 @@ void op_save_checkpoint(t_list *parametros, t_traduccion_instruccion *traduccion
 
 void op_load_checkpoint(t_list *parametros, t_traduccion_instruccion *traduccion, t_estado_ejecucion *estado) {
     char *nombre = list_get(parametros, 0);
-    char *str_tam = list_get(parametros, 2);
-
-    uint32_t tamanio = resolver_valor(str_tam);
 
     Paquete paquete;
     crear_paquete(&paquete, SYSCALL_LOAD_CHECKPOINT);
     buffer_agregar_uint32(&paquete.payload, jid_actual);
     buffer_agregar_string(&paquete.payload, nombre);
-    buffer_agregar_uint32(&paquete.payload, tamanio);
     buffer_agregar_fragmentos(&paquete.payload, traduccion->direcciones[0]->fragmentos);
 
     enviar_paquete(socket_plani, &paquete);
