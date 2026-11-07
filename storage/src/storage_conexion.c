@@ -12,16 +12,18 @@ void escuchar_planificador(void) {
 
     while (1) {
         int socket_cliente = esperar_cliente(socket_servidor);
-        
-        if (socket_cliente != -1) {
-            pthread_t hilo_cliente;
-            
-            int* arg_socket = malloc(sizeof(int));
-            *arg_socket = socket_cliente;
-            
-            // Hilo detached para atender de forma concurrente
-            pthread_create(&hilo_cliente, NULL, atender_planificador, arg_socket);
-            pthread_detach(hilo_cliente);
+        if (socket_cliente == -1) {
+            rl_deprep_terminal();
+            break;
         }
+
+        pthread_t hilo_cliente;
+
+        int* arg_socket = malloc(sizeof(int));
+        *arg_socket = socket_cliente;
+
+        // Hilo detached para atender de forma concurrente
+        pthread_create(&hilo_cliente, NULL, atender_planificador, arg_socket);
+        pthread_detach(hilo_cliente);
     }
 }
