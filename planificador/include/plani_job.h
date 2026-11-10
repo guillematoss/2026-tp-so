@@ -46,4 +46,6 @@ void log_fin_de_job(t_job *job, const char *motivo);
 void registrar_asignacion_de_memoria(t_job *job, uint32_t bytes);
 void registrar_liberacion_de_memoria(t_job *job, uint32_t bytes);
 
+uint32_t cantidad_de_jobs_en_memoria(void); //lucas(9/11): para el grado de multiprogramacion
+
 #endif

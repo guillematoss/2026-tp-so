@@ -64,7 +64,7 @@ static char *bytes_a_hex(const uint8_t *buffer, uint32_t tamanio) {
 
 static char* leer_archivo_batch(char *archivo, uint32_t tamanio) {
     char *path = string_from_format("%s/%s", configuracion.path_datos, archivo);
-    FILE *batch = fopen(archivo, "rb");
+    FILE *batch = fopen(path, "rb");
     free(path);
 
     if (batch == NULL) {
@@ -104,7 +104,8 @@ static void *correr_loader(void *argumentos) {
         escribir_bytes_en_placa(peticion->jid, peticion->fragmentos, datos);
         free(datos);
 
-        solicitar_deslockeo_de_paginas(peticion->jid);   
+        solicitar_deslockeo_de_paginas(peticion->jid); 
+        log_fin_servicio(peticion->jid, "LOADER");  
         desbloquear_job_a_ready(peticion->jid);
         destruir_peticion_servicio(peticion);
 

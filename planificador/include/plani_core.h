@@ -18,6 +18,8 @@ typedef struct {
     //hasta que llegue el DEVOLVER_JOB y el job esta en BLOCK (recien ahi se lo doy xd)
     void *peticion_pendiente;
     op_code servicio_pendiente;
+    //lucas(28/10): cuantas veces le asigne un job a este core, eel hilo del quantum lo usa para saber si la rafaga sigue siendo la suya
+    uint32_t numero_de_despacho;
 } t_core_informacion;
 
 extern t_list *cores_conectados;

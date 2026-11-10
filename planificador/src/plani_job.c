@@ -1,5 +1,18 @@
 #include "plani_job.h"
 
+
+//lucas(9/11): loos jobs que ya entraron a memoria (osea los q pasaron de NEW a READY) y todavia no terminaron es lo que me esta limitand el grado de multiprogamacion
+//ccntar READY+EXEC+BLOCK mirando las listas estaba fallando cuando un job esta "en el aire o suelto poenele" entre una lista y otra, ponele por ej: cuando lo saque de BLOCK y todavia no lo meti en READY)
+static uint32_t jobs_en_memoria = 0;
+static pthread_mutex_t mutex_jobs_en_memoria = PTHREAD_MUTEX_INITIALIZER;
+
+uint32_t cantidad_de_jobs_en_memoria(void) {
+    pthread_mutex_lock(&mutex_jobs_en_memoria);
+    uint32_t cantidad = jobs_en_memoria;
+    pthread_mutex_unlock(&mutex_jobs_en_memoria);
+    return cantidad;
+}
+
 //lucas(1/9): calloc es goood, porque aparte de reservar memoria, me inicializa todos los campos, muy recomendable (para evitar hacerlo a mano)
 //una vez inicializado, piso los valores 
 t_job *crear_job(uint32_t jid, const char *archivo) {
@@ -47,6 +60,13 @@ void cambiar_estado_job(t_job *job, estado_job nuevo_estado) {
         job->estadisticas.cantidad_total_ready_a_exec++;
         job->marca_de_inicio_de_rafaga = tiempo_ahora;
     }
+
+    //lucas(9/11): todas las transiciones pasan por aca, asi q aca llevo la cuenta para el grado que me estaba dando problema con los test
+    pthread_mutex_lock(&mutex_jobs_en_memoria);
+    if (job->estado == ESTADO_NEW && nuevo_estado == ESTADO_READY) jobs_en_memoria++;
+    if (job->estado != ESTADO_NEW && nuevo_estado == ESTADO_EXIT) jobs_en_memoria--;
+    pthread_mutex_unlock(&mutex_jobs_en_memoria);
+
     //lucas(1/9): por cada cambio de estado
     log_info(logger, "## (%u) Pasa del estado %s al estado %s", job->jid, estado_a_string(job->estado), estado_a_string(nuevo_estado));
 

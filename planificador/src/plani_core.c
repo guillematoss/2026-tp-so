@@ -25,7 +25,10 @@ void registrar_core(uint32_t id_core, int socket_datos) {
 
 void registrar_socket_interrupcion(uint32_t id_core, int socket_interrupcion) {
     t_core_informacion *core = core_por_id(id_core);
-    if (core != NULL) core->socket_interrupcion = socket_interrupcion;
+    if (core != NULL) {
+        core->socket_interrupcion = socket_interrupcion;
+        sem_post(&sem_replanificar); //lucas(2/11): recien ahora el core tiene los dos sockets, ya le puedo mandar jobs xd
+    }
 }
 
 
@@ -59,7 +62,8 @@ t_core_informacion *core_por_socket(int socket_datos) {
 
 static bool el_core_esta_libre(void *elemento) {
     t_core_informacion *core = elemento;
-    return core->job_en_ejecucion == NULL && core->socket_datos != -1; //lucas(2/9): lo mismo, -1 para descartar los caidos
+     //lucas(28/10): ademas pido q ya tenga el socket de interrupcion, asi nunca le mando un ENVIAR_JOB antes de terminar el handshake por las duds
+     return core->job_en_ejecucion == NULL && core->socket_datos != -1 && core->socket_interrupcion != -1;
 }
 
 t_core_informacion *algun_core_libre(void) {
@@ -75,18 +79,7 @@ void liberar_core(t_core_informacion *core) {
 }
 
 //~~~~~~~~~ para el grado de multiprogramacion est parte~~~~~~~~~~~~~~~~~+
-static bool el_core_esta_ejecutando(void *elemento) { //aux
-    return ((t_core_informacion *)elemento)->job_en_ejecucion != NULL; //lucas(2/9): va a devolver TRUE si ese core tiene
-                                                                    //un job asignado, no me importa el id, ni el socker, solo si esta ocupado o libre
-}
 //lucas(2/9): enfocado para planificacion d largo plazo
 uint32_t contar_jobs_en_sistema(void) {
-    uint32_t total = cantidad_en_ready() + cantidad_en_block();
-
-    pthread_mutex_lock(&mutex_cores);
-    //lucas(2/9): de la commons, recorre TODOS los elementos de la lista y cuenta 
-    //cuantos hacen que el predicado devuelva TRUE
-    total += list_count_satisfying(cores_conectados, el_core_esta_ejecutando);
-    pthread_mutex_unlock(&mutex_cores);
-    return total;
+    return cantidad_de_jobs_en_memoria(); //lucas(28/10): la cuenta se lleva en cambiar_estado_job (plani_job.c)
 }

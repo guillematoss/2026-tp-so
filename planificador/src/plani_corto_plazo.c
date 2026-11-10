@@ -13,6 +13,7 @@ typedef struct {
 
 void asignar_job_a_core(t_core_informacion *core, t_job *job) {
     core->job_en_ejecucion = job;
+    core->numero_de_despacho++; //lucas(28/10): arranca una rafaga nueva en este core
     cambiar_estado_job(job, ESTADO_EXEC);
 
     Paquete envio;
@@ -22,7 +23,7 @@ void asignar_job_a_core(t_core_informacion *core, t_job *job) {
     enviar_a_core(core, &envio);
     liberar_paquete(&envio);
 
-    arrancar_quantum_si_corresponde(core->id_core, job->jid);
+    arrancar_quantum_si_corresponde(core->id_core, job->jid, core->numero_de_despacho);
 }
 
 //~~~~~~~~~~~~~~~~~~~~~+ AUX sobre el manejo de los bloqueos ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -49,6 +50,7 @@ void finalizar_job_bloqueado(uint32_t jid, const char *motivo) {
     log_fin_de_job(job, motivo);
     avisar_finalizacion_a_placa(job->jid);
     destruir_job(job);
+    sem_post(&sem_replanificar); //lucas(28/10): se libero un lugar en memoria, q el largo plazo deje pasar al siguiennte de NEW
 }
 //~~~~~~~~~~~~~~~~~~~ PAGE FAULT~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //lucas(9/9): segun pag 11 se debe bloquar job y solicitar a placa carga de pag indicada, una vez cargada, pasa a estad ready
@@ -90,10 +92,14 @@ void manejar_devolucion(uint32_t id_core, t_job *job, uint32_t motivo, t_registr
 
     switch (motivo) {
     case MOTIVO_EXIT:
+    //lucas(28/10): EXIT tmb es una syscall (lo mejnciona pag 19), la logueo y la cuento como las demas
+        job->estadisticas.cantidad_total_syscalls++;
+        log_info(logger, "## (%u) - Solicitó syscall: EXIT", job->jid);
         cambiar_estado_job(job, ESTADO_EXIT);
         log_fin_de_job(job, "FIN_NORMAL");
         avisar_finalizacion_a_placa(job->jid); //lucas(4/9): en el .h explico
         destruir_job(job);
+        sem_post(&sem_replanificar); //lucas(28/10): recien ahora el job salio de memoria, que el largo plazo deje pasar al siguiente de NEW y asii
         break;
 
     case MOTIVO_FIN_QUANTUM:

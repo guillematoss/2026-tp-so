@@ -114,6 +114,7 @@ bool atender_operacion_de_core(t_core_informacion *core, uint32_t id_core, op_co
         log_info(logger, "## (%u) - Solicitó syscall: LOAD_BATCH", jid);
 
         t_peticion_servicios *peticion = crear_peticion_servicio(jid, tamanio, fragmentos, nombre_archivo);
+        free(nombre_archivo); //lucas(5/11): crear_peticion_servicio hace su propia copia
         //lucas(18/10): todavia NO se la doy al Servicio: el job sigue en EXEC hasta que llegue el DEVOLVER_JOB
         core->peticion_pendiente = peticion;
         core->servicio_pendiente = SYSCALL_LOAD_BATCH;
