@@ -5,7 +5,6 @@ static uint32_t proximo_id_asiento = 1;
 static t_asiento_journal *crear_asiento_journal_con_id(uint32_t id, const char *nombre_checkpoint);
 static void liberar_modificacion(void *elemento);
 static void bytes_a_hex(const uint8_t *bytes, uint32_t cantidad, char *salida_hex);
-static int valor_hex(char c);
 static bool hex_a_bytes(const char *texto_hex, uint8_t *salida_bytes, uint32_t cantidad_bytes);
 static bool escribir_linea_journal(const char *linea);
 
@@ -33,16 +32,15 @@ t_asiento_journal *crear_asiento_journal(const char *nombre_checkpoint) {
 
 static void liberar_modificacion(void *elemento) {
     t_modificacion_journal *mod = (t_modificacion_journal *) elemento;
-    if (mod->contenido_bloque != NULL) {
-        free(mod->contenido_bloque);
-    }
+    free(mod->contenido_bloque);
     free(mod);
 }
 
-void destruir_asiento_journal(t_asiento_journal *asiento) {
-    if (asiento == NULL) {
+void destruir_asiento_journal(void *elemento) {
+    if (elemento == NULL) {
         return;
     }
+    t_asiento_journal *asiento = (t_asiento_journal *) elemento;
     list_destroy_and_destroy_elements(asiento->modificaciones, liberar_modificacion);
     free(asiento);
 }
@@ -84,17 +82,23 @@ static void bytes_a_hex(const uint8_t *bytes, uint32_t cantidad, char *salida_he
     salida_hex[cantidad * 2] = '\0';
 }
 
-static int valor_hex(char c) {
-    if (c >= '0' && c <= '9') return c - '0';
-    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+int valor_hexadecimal(char caracter) {
+    if (caracter >= '0' && caracter <= '9') {
+        return caracter - '0';
+    }
+    if (caracter >= 'A' && caracter <= 'F') {
+        return caracter - 'A' + 10;
+    }
+    if (caracter >= 'a' && caracter <= 'f') {
+        return caracter - 'a' + 10;
+    }
     return -1;
 }
 
 static bool hex_a_bytes(const char *texto_hex, uint8_t *salida_bytes, uint32_t cantidad_bytes) {
     for (uint32_t i = 0; i < cantidad_bytes; i++) {
-        int alto = valor_hex(texto_hex[i * 2]);
-        int bajo = valor_hex(texto_hex[i * 2 + 1]);
+        int alto = valor_hexadecimal(texto_hex[i * 2]);
+        int bajo = valor_hexadecimal(texto_hex[i * 2 + 1]);
         if (alto < 0 || bajo < 0) {
             return false;
         }
@@ -219,29 +223,16 @@ t_list *leer_asientos_journal(void) {
             continue;
         }
 
-        if (strncmp(linea, "OP_DIR:", 7) == 0) {
-            uint32_t indice_dir = 0, tam = 0, bloque_ini = 0;
-            if (sscanf(linea, "OP_DIR: Directorio %u", &indice_dir) == 1) {
-                char *comilla1 = strchr(linea, '"');
-                char *comilla2 = (comilla1 != NULL) ? strchr(comilla1 + 1, '"') : NULL;
-                if (comilla1 != NULL && comilla2 != NULL) {
-                    size_t largo_nombre = (size_t) (comilla2 - (comilla1 + 1));
-                    char nombre[TAM_NOMBRE_CHECKPOINT] = {0};
-                    if (largo_nombre >= TAM_NOMBRE_CHECKPOINT) {
-                        largo_nombre = TAM_NOMBRE_CHECKPOINT - 1;
-                    }
-                    memcpy(nombre, comilla1 + 1, largo_nombre);
-                    nombre[largo_nombre] = '\0';
+        uint32_t indice_dir = 0, tam = 0, bloque_ini = 0;
+        char nombre[TAM_NOMBRE_CHECKPOINT] = {0};
 
-                    if (sscanf(comilla2 + 1, " - Tamaño %u - Bloque Inicial 0x%x", &tam, &bloque_ini) == 2) {
-                        uint8_t estado = (largo_nombre > 0) ? 1 : 0;
-                        if (estado == 1) {
-                            strncpy(actual->nombre_checkpoint, nombre, TAM_NOMBRE_CHECKPOINT - 1);
-                        }
-                        agregar_mod_dir(actual, indice_dir, estado, nombre, tam, bloque_ini);
-                    }
-                }
-            }
+        if (sscanf(linea, "OP_DIR: Directorio %u - Checkpoint \"%22[^\"]\" - Tamaño %u - Bloque Inicial 0x%x",
+                   &indice_dir, nombre, &tam, &bloque_ini) == 4) {
+            strncpy(actual->nombre_checkpoint, nombre, TAM_NOMBRE_CHECKPOINT - 1);
+            agregar_mod_dir(actual, indice_dir, 1, nombre, tam, bloque_ini);
+        } else if (sscanf(linea, "OP_DIR: Directorio %u - Checkpoint \"\" - Tamaño %u - Bloque Inicial 0x%x",
+                          &indice_dir, &tam, &bloque_ini) == 3) {
+            agregar_mod_dir(actual, indice_dir, 0, "", 0, 0);
         } else if (strncmp(linea, "OP_FAT:", 7) == 0) {
             uint32_t entrada = 0, valor = 0;
             if (sscanf(linea, "OP_FAT: Entrada 0x%x -> Valor 0x%x", &entrada, &valor) == 2) {

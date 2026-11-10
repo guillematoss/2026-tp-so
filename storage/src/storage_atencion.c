@@ -32,10 +32,8 @@ void* atender_planificador(void* arg) {
             case GUARDAR_CHECKPOINT: {
                 char *nombre = buffer_leer_string(&pedido.payload);
                 uint32_t tamanio = buffer_leer_uint32(&pedido.payload);
-                void *datos = malloc(tamanio > 0 ? tamanio : 1);
-                if (tamanio > 0) {
-                    buffer_leer(&pedido.payload, datos, tamanio);
-                }
+                void *datos = malloc(tamanio);
+                buffer_leer(&pedido.payload, datos, tamanio);
 
                 resultado_operacion resultado = storage_guardar_checkpoint(nombre, datos, tamanio);
 

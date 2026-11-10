@@ -5,8 +5,6 @@ static bool escribir_ceros(FILE *archivo, uint32_t cantidad);
 static uint32_t calcular_bloques_fat(void);
 static bool es_bloque_de_datos(uint32_t nro_bloque);
 
-static bool buscar_checkpoint_fs(const char *nombre, uint32_t *indice, t_entrada_directorio *entrada);
-static bool buscar_entrada_libre_fs(uint32_t *indice);
 static bool obtener_cadena_fat(uint32_t primer_bloque, uint32_t **cadena_salida, uint32_t *cantidad_salida);
 static bool bloque_en_lista(uint32_t *lista, uint32_t cantidad, uint32_t bloque);
 static bool aplicar_asiento_en_filesystem(t_asiento_journal *asiento);
@@ -112,7 +110,7 @@ bool inicializar_journal(void) {
         }
     }
 
-    list_destroy_and_destroy_elements(asientos, (void (*)(void *)) destruir_asiento_journal);
+    list_destroy_and_destroy_elements(asientos, destruir_asiento_journal);
     return true;
 }
 
@@ -337,6 +335,35 @@ bool escribir_entrada_directorio(FILE *archivo, uint32_t indice, t_entrada_direc
     return serializar_entrada_directorio(archivo, entrada);
 }
 
+bool buscar_checkpoint(const char *nombre, uint32_t *indice, t_entrada_directorio *entrada) {
+    for (uint32_t i = 0; i < cantidad_entradas_directorio(); i++) {
+        t_entrada_directorio actual;
+        if (!leer_entrada_directorio(archivo_filesystem, i, &actual)) {
+            return false;
+        }
+        if (actual.estado == 1 && strcmp(actual.nombre, nombre) == 0) {
+            *indice = i;
+            *entrada = actual;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool buscar_entrada_libre(uint32_t *indice) {
+    for (uint32_t i = 0; i < cantidad_entradas_directorio(); i++) {
+        t_entrada_directorio entrada;
+        if (!leer_entrada_directorio(archivo_filesystem, i, &entrada)) {
+            return false;
+        }
+        if (entrada.estado == 0) {
+            *indice = i;
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool aplicar_asiento_en_filesystem(t_asiento_journal *asiento) {
     for (int i = 0; i < list_size(asiento->modificaciones); i++) {
         t_modificacion_journal *mod = list_get(asiento->modificaciones, i);
@@ -367,53 +394,12 @@ static bool aplicar_asiento_en_filesystem(t_asiento_journal *asiento) {
     return true;
 }
 
-static bool buscar_checkpoint_fs(const char *nombre, uint32_t *indice, t_entrada_directorio *entrada) {
-    for (uint32_t i = 0; i < cantidad_entradas_directorio(); i++) {
-        t_entrada_directorio actual;
-        if (!leer_entrada_directorio(archivo_filesystem, i, &actual)) {
-            return false;
-        }
-        if (actual.estado == 1 && strcmp(actual.nombre, nombre) == 0) {
-            *indice = i;
-            *entrada = actual;
-            return true;
-        }
-    }
-    return false;
-}
-
-static bool buscar_entrada_libre_fs(uint32_t *indice) {
-    for (uint32_t i = 0; i < cantidad_entradas_directorio(); i++) {
-        t_entrada_directorio entrada;
-        if (!leer_entrada_directorio(archivo_filesystem, i, &entrada)) {
-            return false;
-        }
-        if (entrada.estado == 0) {
-            *indice = i;
-            return true;
-        }
-    }
-    return false;
-}
-
 static bool obtener_cadena_fat(uint32_t primer_bloque, uint32_t **cadena_salida, uint32_t *cantidad_salida) {
-    *cadena_salida = NULL;
-    *cantidad_salida = 0;
-
-    if (!es_bloque_de_datos(primer_bloque)) {
-        return true;
-    }
-
-    uint32_t capacidad = 16;
-    uint32_t *cadena = malloc(capacidad * sizeof(uint32_t));
+    uint32_t *cadena = malloc(configuracion.cant_bloques * sizeof(uint32_t));
     uint32_t cantidad = 0;
     uint32_t actual = primer_bloque;
 
-    while (actual < (uint32_t) configuracion.cant_bloques && cantidad < (uint32_t) configuracion.cant_bloques) {
-        if (cantidad == capacidad) {
-            capacidad *= 2;
-            cadena = realloc(cadena, capacidad * sizeof(uint32_t));
-        }
+    while (actual < (uint32_t) configuracion.cant_bloques) {
         cadena[cantidad++] = actual;
 
         uint32_t siguiente;
@@ -429,15 +415,15 @@ static bool obtener_cadena_fat(uint32_t primer_bloque, uint32_t **cadena_salida,
         }
 
         if (siguiente == VALOR_BLOQUE_LIBRE || siguiente == VALOR_BLOQUE_RESERVADO) {
-            break;
+            free(cadena);
+            return false;
         }
 
         actual = siguiente;
     }
 
-    *cadena_salida = cadena;
-    *cantidad_salida = cantidad;
-    return true;
+    free(cadena);
+    return false;
 }
 
 static bool bloque_en_lista(uint32_t *lista, uint32_t cantidad, uint32_t bloque) {
@@ -454,16 +440,11 @@ resultado_operacion storage_guardar_checkpoint(const char *nombre, const void *d
 
     log_info(logger, "## Solicitud Guardar Checkpoint: %s", nombre);
 
-    if (nombre == NULL || strlen(nombre) == 0 || strlen(nombre) >= TAM_NOMBRE_CHECKPOINT) {
-        pthread_mutex_unlock(&mutex_filesystem);
-        return RESULTADO_ERROR;
-    }
-
     uint32_t indice_directorio = 0;
     t_entrada_directorio entrada_anterior = {0};
-    bool existe = buscar_checkpoint_fs(nombre, &indice_directorio, &entrada_anterior);
+    bool existe = buscar_checkpoint(nombre, &indice_directorio, &entrada_anterior);
 
-    if (!existe && !buscar_entrada_libre_fs(&indice_directorio)) {
+    if (!existe && !buscar_entrada_libre(&indice_directorio)) {
         log_info(logger, "## ERROR - Directorio lleno al intentar guardar: %s", nombre);
         pthread_mutex_unlock(&mutex_filesystem);
         return RESULTADO_SIN_ESPACIO;
@@ -479,7 +460,11 @@ resultado_operacion storage_guardar_checkpoint(const char *nombre, const void *d
     }
 
     uint32_t tam_bloque = (uint32_t) configuracion.tam_bloque;
-    uint32_t bloques_necesarios = (tamanio == 0) ? 1 : (tamanio + tam_bloque - 1) / tam_bloque;
+    uint32_t bloques_necesarios = (tamanio + tam_bloque - 1) / tam_bloque;
+    if (bloques_necesarios == 0) {
+        bloques_necesarios = 1;
+    }
+
     uint32_t *bloques_nuevos = malloc(bloques_necesarios * sizeof(uint32_t));
     uint32_t asignados = 0;
 
@@ -567,20 +552,15 @@ resultado_operacion storage_cargar_checkpoint(const char *nombre, void **datos, 
     *datos = NULL;
     *tamanio = 0;
 
-    if (nombre == NULL) {
-        pthread_mutex_unlock(&mutex_filesystem);
-        return RESULTADO_NO_EXISTE;
-    }
-
     uint32_t indice_directorio = 0;
     t_entrada_directorio entrada = {0};
-    if (!buscar_checkpoint_fs(nombre, &indice_directorio, &entrada)) {
+    if (!buscar_checkpoint(nombre, &indice_directorio, &entrada)) {
         pthread_mutex_unlock(&mutex_filesystem);
         return RESULTADO_NO_EXISTE;
     }
 
     uint32_t tam_total = entrada.tam_checkpoint;
-    uint8_t *buffer_salida = malloc(tam_total > 0 ? tam_total : 1);
+    uint8_t *buffer_salida = malloc(tam_total);
     uint8_t *buffer_bloque = malloc(configuracion.tam_bloque);
 
     uint32_t bloque_actual = entrada.primer_bloque_datos;
@@ -641,14 +621,9 @@ resultado_operacion storage_eliminar_checkpoint(const char *nombre) {
 
     log_info(logger, "## Solicitud Eliminacion Checkpoint: %s", nombre);
 
-    if (nombre == NULL) {
-        pthread_mutex_unlock(&mutex_filesystem);
-        return RESULTADO_NO_EXISTE;
-    }
-
     uint32_t indice_directorio = 0;
     t_entrada_directorio entrada = {0};
-    if (!buscar_checkpoint_fs(nombre, &indice_directorio, &entrada)) {
+    if (!buscar_checkpoint(nombre, &indice_directorio, &entrada)) {
         pthread_mutex_unlock(&mutex_filesystem);
         return RESULTADO_NO_EXISTE;
     }

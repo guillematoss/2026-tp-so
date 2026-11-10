@@ -1,7 +1,5 @@
 #include "storage_consola.h"
 
-static bool buscar_checkpoint(char *nombre, uint32_t *indice, t_entrada_directorio *entrada);
-static bool buscar_entrada_libre(uint32_t *indice);
 static int convertir_hexadecimal(char *texto, uint8_t *buffer, int capacidad);
 static bool liberar_cadena_fat(uint32_t primer_bloque);
 static void ejecutar_comando(char *linea);
@@ -265,19 +263,6 @@ static void comando_rm(char *nombre) {
     printf("Checkpoint eliminado: %s\n", nombre);
 }
 
-static int valor_hexadecimal(char caracter) {
-    if (caracter >= '0' && caracter <= '9') {
-        return caracter - '0';
-    }
-    if (caracter >= 'A' && caracter <= 'F') {
-        return caracter - 'A' + 10;
-    }
-    if (caracter >= 'a' && caracter <= 'f') {
-        return caracter - 'a' + 10;
-    }
-    return -1;
-}
-
 static int convertir_hexadecimal(char *texto, uint8_t *buffer, int capacidad) {
     int longitud = strlen(texto);
 
@@ -297,39 +282,6 @@ static int convertir_hexadecimal(char *texto, uint8_t *buffer, int capacidad) {
     }
 
     return longitud / 2;
-}
-
-static bool buscar_checkpoint(char *nombre, uint32_t *indice, t_entrada_directorio *entrada) {
-    for (uint32_t i = 0; i < cantidad_entradas_directorio(); i++) {
-        t_entrada_directorio actual;
-
-        if (!leer_entrada_directorio(archivo_filesystem, i, &actual)) {
-            return false;
-        }
-
-        if (actual.estado == 1 && strcmp(actual.nombre, nombre) == 0) {
-            *indice = i;
-            *entrada = actual;
-            return true;
-        }
-    }
-    return false;
-}
-
-static bool buscar_entrada_libre(uint32_t *indice) {
-    for (uint32_t i = 0; i < cantidad_entradas_directorio(); i++) {
-        t_entrada_directorio entrada;
-
-        if (!leer_entrada_directorio(archivo_filesystem, i, &entrada)) {
-            return false;
-        }
-
-        if (entrada.estado == 0) {
-            *indice = i;
-            return true;
-        }
-    }
-    return false;
 }
 
 static bool liberar_cadena_fat(uint32_t primer_bloque) {
