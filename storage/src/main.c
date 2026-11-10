@@ -9,11 +9,11 @@ int main(int argc, char* argv[]) {
     char *ruta_config = argv[1];
     inicializar_storage(ruta_config);
 
-    if (!inicializar_filesystem()) {
+    if (!inicializar_filesystem() || !inicializar_journal()) {
         finalizar_storage();
         return EXIT_FAILURE;
     }
-    
+
     pthread_t hilo_consola;
     pthread_create(&hilo_consola, NULL, iniciar_consola, NULL);
     pthread_detach(hilo_consola);
@@ -27,3 +27,4 @@ int main(int argc, char* argv[]) {
 
 
 //Chequear lo de la función de la conexión que pasó franco
+//Chequear que esten todos los logs minimos obligatorios y que sean correctos

@@ -1,11 +1,10 @@
 #ifndef STORAGE_FILESYSTEM_H_
 #define STORAGE_FILESYSTEM_H_
 
-#include "storage_base.h"
+#include "storage_journal.h"
 
 #define FIRMA_FILESYSTEM "FAT32_TRAIN"
 #define TAM_FIRMA_FILESYSTEM 11
-#define TAM_NOMBRE_CHECKPOINT 23
 #define TAM_ENTRADA_DIRECTORIO 32
 
 #define VALOR_BLOQUE_LIBRE 0x00000000
@@ -28,17 +27,26 @@ typedef struct {
 } t_entrada_directorio;
 
 bool inicializar_filesystem(void);
+bool inicializar_journal(void);
+
 bool serializar_superbloque(FILE *archivo, t_superbloque *superbloque);
 bool deserializar_superbloque(FILE *archivo, t_superbloque *superbloque);
 bool serializar_entrada_directorio(FILE *archivo, t_entrada_directorio *entrada);
 bool deserializar_entrada_directorio(FILE *archivo, t_entrada_directorio *entrada);
+
 bool leer_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t *valor);
 void escribir_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t valor);
 uint32_t buscar_bloque_libre_fat(FILE *archivo);
+
 bool leer_bloque_datos(FILE *archivo, uint32_t nro_bloque, void *buffer);
 bool escribir_bloque_datos(FILE *archivo, uint32_t nro_bloque, void *buffer);
+
 bool leer_entrada_directorio(FILE *archivo, uint32_t indice, t_entrada_directorio *entrada);
 bool escribir_entrada_directorio(FILE *archivo, uint32_t indice, t_entrada_directorio *entrada);
 uint32_t cantidad_entradas_directorio(void);
+
+resultado_operacion storage_guardar_checkpoint(const char *nombre, const void *datos, uint32_t tamanio);
+resultado_operacion storage_cargar_checkpoint(const char *nombre, void **datos, uint32_t *tamanio);
+resultado_operacion storage_eliminar_checkpoint(const char *nombre);
 
 #endif

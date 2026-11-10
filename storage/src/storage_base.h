@@ -20,6 +20,7 @@ typedef struct {
 extern t_configuracion_storage configuracion;
 extern t_config *config;
 extern FILE *archivo_filesystem;
+extern FILE *archivo_journal;
 extern pthread_mutex_t mutex_filesystem;
 
 void inicializar_storage(char *ruta_config);
