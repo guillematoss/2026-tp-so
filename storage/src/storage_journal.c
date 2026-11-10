@@ -2,7 +2,6 @@
 
 static uint32_t proximo_id_asiento = 1;
 
-static t_asiento_journal *crear_asiento_journal_con_id(uint32_t id, const char *nombre_checkpoint);
 static void liberar_modificacion(void *elemento);
 static void bytes_a_hex(const uint8_t *bytes, uint32_t cantidad, char *salida_hex);
 static bool hex_a_bytes(const char *texto_hex, uint8_t *salida_bytes, uint32_t cantidad_bytes);
@@ -16,18 +15,12 @@ bool abrir_archivo_journal(void) {
     return archivo_journal != NULL;
 }
 
-static t_asiento_journal *crear_asiento_journal_con_id(uint32_t id, const char *nombre_checkpoint) {
+t_asiento_journal *crear_asiento_journal(const char *nombre_checkpoint) {
     t_asiento_journal *asiento = calloc(1, sizeof(t_asiento_journal));
-    asiento->id = id;
-    if (nombre_checkpoint != NULL) {
-        strncpy(asiento->nombre_checkpoint, nombre_checkpoint, TAM_NOMBRE_CHECKPOINT - 1);
-    }
+    asiento->id = proximo_id_asiento++;
+    strcpy(asiento->nombre_checkpoint, nombre_checkpoint);
     asiento->modificaciones = list_create();
     return asiento;
-}
-
-t_asiento_journal *crear_asiento_journal(const char *nombre_checkpoint) {
-    return crear_asiento_journal_con_id(proximo_id_asiento++, nombre_checkpoint);
 }
 
 static void liberar_modificacion(void *elemento) {
@@ -37,9 +30,6 @@ static void liberar_modificacion(void *elemento) {
 }
 
 void destruir_asiento_journal(void *elemento) {
-    if (elemento == NULL) {
-        return;
-    }
     t_asiento_journal *asiento = (t_asiento_journal *) elemento;
     list_destroy_and_destroy_elements(asiento->modificaciones, liberar_modificacion);
     free(asiento);
@@ -50,9 +40,7 @@ void agregar_mod_dir(t_asiento_journal *asiento, uint32_t indice, uint8_t estado
     mod->tipo = MOD_DIR;
     mod->indice_dir = indice;
     mod->estado_dir = estado;
-    if (nombre != NULL) {
-        strncpy(mod->nombre_checkpoint, nombre, TAM_NOMBRE_CHECKPOINT - 1);
-    }
+    strcpy(mod->nombre_checkpoint, nombre);
     mod->tam_checkpoint = tam;
     mod->bloque_inicial = bloque_ini;
     list_add(asiento->modificaciones, mod);
@@ -132,9 +120,9 @@ bool registrar_y_commitear_asiento(t_asiento_journal *asiento) {
     }
     log_info(logger, "## Asiento iniciado: %u", asiento->id);
 
-    size_t max_linea = (size_t) configuracion.tam_bloque * 2 + 256;
+    int max_linea = configuracion.tam_bloque * 2 + 256;
     char *linea_mod = malloc(max_linea);
-    char *hex_bloque = malloc((size_t) configuracion.tam_bloque * 2 + 1);
+    char *hex_bloque = malloc(configuracion.tam_bloque * 2 + 1);
 
     for (int i = 0; i < list_size(asiento->modificaciones); i++) {
         t_modificacion_journal *mod = list_get(asiento->modificaciones, i);
@@ -148,7 +136,7 @@ bool registrar_y_commitear_asiento(t_asiento_journal *asiento) {
                      "OP_FAT: Entrada 0x%08X -> Valor 0x%08X",
                      mod->entrada_fat, mod->valor_fat);
         } else if (mod->tipo == MOD_WRITE) {
-            bytes_a_hex(mod->contenido_bloque, (uint32_t) configuracion.tam_bloque, hex_bloque);
+            bytes_a_hex(mod->contenido_bloque, configuracion.tam_bloque, hex_bloque);
             snprintf(linea_mod, max_linea,
                      "OP_WRITE: Bloque 0x%08X - Contenido: %s",
                      mod->nro_bloque, hex_bloque);
@@ -196,26 +184,25 @@ t_list *leer_asientos_journal(void) {
     t_list *asientos = list_create();
     t_asiento_journal *actual = NULL;
 
-    size_t max_linea = (size_t) configuracion.tam_bloque * 2 + 512;
+    int max_linea = configuracion.tam_bloque * 2 + 512;
     char *linea = malloc(max_linea);
+    char *hex_bloque = malloc(configuracion.tam_bloque * 2 + 1);
 
-    while (fgets(linea, (int) max_linea, archivo_journal) != NULL) {
-        size_t len = strlen(linea);
-        while (len > 0 && (linea[len - 1] == '\n' || linea[len - 1] == '\r')) {
-            linea[--len] = '\0';
-        }
+    while (fgets(linea, max_linea, archivo_journal) != NULL) {
+        linea[strcspn(linea, "\r\n")] = '\0';
 
-        if (len == 0) {
+        if (linea[0] == '\0') {
             continue;
         }
 
         uint32_t id_leido = 0;
         if (sscanf(linea, "RECORD_STARTED: %u", &id_leido) == 1) {
-            actual = crear_asiento_journal_con_id(id_leido, "");
-            list_add(asientos, actual);
+            actual = crear_asiento_journal("");
+            actual->id = id_leido;
             if (id_leido >= proximo_id_asiento) {
                 proximo_id_asiento = id_leido + 1;
             }
+            list_add(asientos, actual);
             continue;
         }
 
@@ -223,34 +210,24 @@ t_list *leer_asientos_journal(void) {
             continue;
         }
 
-        uint32_t indice_dir = 0, tam = 0, bloque_ini = 0;
+        uint32_t indice_dir = 0, tam = 0, bloque_ini = 0, entrada = 0, valor = 0, bloque = 0;
         char nombre[TAM_NOMBRE_CHECKPOINT] = {0};
 
         if (sscanf(linea, "OP_DIR: Directorio %u - Checkpoint \"%22[^\"]\" - Tamaño %u - Bloque Inicial 0x%x",
                    &indice_dir, nombre, &tam, &bloque_ini) == 4) {
-            strncpy(actual->nombre_checkpoint, nombre, TAM_NOMBRE_CHECKPOINT - 1);
+            strcpy(actual->nombre_checkpoint, nombre);
             agregar_mod_dir(actual, indice_dir, 1, nombre, tam, bloque_ini);
         } else if (sscanf(linea, "OP_DIR: Directorio %u - Checkpoint \"\" - Tamaño %u - Bloque Inicial 0x%x",
                           &indice_dir, &tam, &bloque_ini) == 3) {
             agregar_mod_dir(actual, indice_dir, 0, "", 0, 0);
-        } else if (strncmp(linea, "OP_FAT:", 7) == 0) {
-            uint32_t entrada = 0, valor = 0;
-            if (sscanf(linea, "OP_FAT: Entrada 0x%x -> Valor 0x%x", &entrada, &valor) == 2) {
-                agregar_mod_fat(actual, entrada, valor);
+        } else if (sscanf(linea, "OP_FAT: Entrada 0x%x -> Valor 0x%x", &entrada, &valor) == 2) {
+            agregar_mod_fat(actual, entrada, valor);
+        } else if (sscanf(linea, "OP_WRITE: Bloque 0x%x - Contenido: %s", &bloque, hex_bloque) == 2) {
+            uint8_t *bytes_bloque = calloc(1, configuracion.tam_bloque);
+            if (hex_a_bytes(hex_bloque, bytes_bloque, configuracion.tam_bloque)) {
+                agregar_mod_write(actual, bloque, bytes_bloque);
             }
-        } else if (strncmp(linea, "OP_WRITE:", 9) == 0) {
-            uint32_t bloque = 0;
-            char *ptr_contenido = strstr(linea, "Contenido: ");
-            if (sscanf(linea, "OP_WRITE: Bloque 0x%x", &bloque) == 1 && ptr_contenido != NULL) {
-                ptr_contenido += strlen("Contenido: ");
-                if (strlen(ptr_contenido) >= (size_t) configuracion.tam_bloque * 2) {
-                    uint8_t *bytes_bloque = calloc(1, configuracion.tam_bloque);
-                    if (hex_a_bytes(ptr_contenido, bytes_bloque, (uint32_t) configuracion.tam_bloque)) {
-                        agregar_mod_write(actual, bloque, bytes_bloque);
-                    }
-                    free(bytes_bloque);
-                }
-            }
+            free(bytes_bloque);
         } else if (sscanf(linea, "RECORD_COMMITED %u", &id_leido) == 1 && id_leido == actual->id) {
             actual->tiene_commit = true;
         } else if (sscanf(linea, "RECORD_APPLIED %u", &id_leido) == 1 && id_leido == actual->id) {
@@ -258,6 +235,7 @@ t_list *leer_asientos_journal(void) {
         }
     }
 
+    free(hex_bloque);
     free(linea);
     fseek(archivo_journal, 0, SEEK_END);
     return asientos;
