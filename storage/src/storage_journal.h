@@ -37,12 +37,12 @@ t_list *leer_asientos_journal(void);
 
 int valor_hexadecimal(char caracter);
 
-t_asiento_journal *crear_asiento_journal(const char *nombre_checkpoint);
+t_asiento_journal *crear_asiento_journal(char *nombre_checkpoint);
 void destruir_asiento_journal(void *elemento);
 
-void agregar_mod_dir(t_asiento_journal *asiento, uint32_t indice, uint8_t estado, const char *nombre, uint32_t tam, uint32_t bloque_ini);
+void agregar_mod_dir(t_asiento_journal *asiento, uint32_t indice, uint8_t estado, char *nombre, uint32_t tam, uint32_t bloque_ini);
 void agregar_mod_fat(t_asiento_journal *asiento, uint32_t entrada, uint32_t valor);
-void agregar_mod_write(t_asiento_journal *asiento, uint32_t bloque, const void *contenido);
+void agregar_mod_write(t_asiento_journal *asiento, uint32_t bloque, void *contenido);
 
 bool registrar_y_commitear_asiento(t_asiento_journal *asiento);
 bool marcar_asiento_applied(t_asiento_journal *asiento);

@@ -39,7 +39,7 @@ void* atender_planificador(void* arg) {
 
                 Paquete respuesta;
                 crear_paquete(&respuesta, RESPUESTA_GUARDAR_CHECKPOINT);
-                buffer_agregar_uint32(&respuesta.payload, (uint32_t) resultado);
+                buffer_agregar_uint32(&respuesta.payload, resultado);
                 enviar_paquete(socket_cliente, &respuesta);
                 liberar_paquete(&respuesta);
 
@@ -57,7 +57,7 @@ void* atender_planificador(void* arg) {
 
                 Paquete respuesta;
                 crear_paquete(&respuesta, RESPUESTA_CARGAR_CHECKPOINT);
-                buffer_agregar_uint32(&respuesta.payload, (uint32_t) resultado);
+                buffer_agregar_uint32(&respuesta.payload, resultado);
                 if (resultado == RESULTADO_OK) {
                     buffer_agregar_uint32(&respuesta.payload, tamanio);
                     buffer_agregar(&respuesta.payload, datos, tamanio);
@@ -77,7 +77,7 @@ void* atender_planificador(void* arg) {
 
                 Paquete respuesta;
                 crear_paquete(&respuesta, RESPUESTA_ELIMINAR_CHECKPOINT);
-                buffer_agregar_uint32(&respuesta.payload, (uint32_t) resultado);
+                buffer_agregar_uint32(&respuesta.payload, resultado);
                 enviar_paquete(socket_cliente, &respuesta);
                 liberar_paquete(&respuesta);
 

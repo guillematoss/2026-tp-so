@@ -45,11 +45,11 @@ bool leer_entrada_directorio(FILE *archivo, uint32_t indice, t_entrada_directori
 bool escribir_entrada_directorio(FILE *archivo, uint32_t indice, t_entrada_directorio *entrada);
 uint32_t cantidad_entradas_directorio(void);
 
-bool buscar_checkpoint(const char *nombre, uint32_t *indice, t_entrada_directorio *entrada);
+bool buscar_checkpoint(char *nombre, uint32_t *indice, t_entrada_directorio *entrada);
 bool buscar_entrada_libre(uint32_t *indice);
 
-resultado_operacion storage_guardar_checkpoint(const char *nombre, const void *datos, uint32_t tamanio);
-resultado_operacion storage_cargar_checkpoint(const char *nombre, void **datos, uint32_t *tamanio);
-resultado_operacion storage_eliminar_checkpoint(const char *nombre);
+resultado_operacion storage_guardar_checkpoint(char *nombre, void *datos, uint32_t tamanio);
+resultado_operacion storage_cargar_checkpoint(char *nombre, void **datos, uint32_t *tamanio);
+resultado_operacion storage_eliminar_checkpoint(char *nombre);
 
 #endif

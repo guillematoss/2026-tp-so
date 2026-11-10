@@ -27,9 +27,9 @@ bool inicializar_filesystem(void) {
         return false;
     }
 
-    uint32_t tam_bloque = (uint32_t) configuracion.tam_bloque;
-    uint32_t cant_bloques = (uint32_t) configuracion.cant_bloques;
-    uint32_t bloques_directorio = (uint32_t) configuracion.bloques_directorio;
+    uint32_t tam_bloque = configuracion.tam_bloque;
+    uint32_t cant_bloques = configuracion.cant_bloques;
+    uint32_t bloques_directorio = configuracion.bloques_directorio;
 
     uint32_t bloques_fat = calcular_bloques_fat();
     uint32_t bytes_superbloque = TAM_FIRMA_FILESYSTEM + (3 * sizeof(uint32_t));
@@ -201,11 +201,11 @@ bool deserializar_entrada_directorio(FILE *archivo, t_entrada_directorio *entrad
 }
 
 bool leer_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t *valor) {
-    if (nro_entrada >= (uint32_t) configuracion.cant_bloques) {
+    if (nro_entrada >= configuracion.cant_bloques) {
         return false;
     }
 
-    long offset = (long) configuracion.tam_bloque + (long) nro_entrada * sizeof(uint32_t);
+    long offset = configuracion.tam_bloque + nro_entrada * sizeof(uint32_t);
 
     usleep(configuracion.retardo_acceso_bloque * 1000);
 
@@ -220,7 +220,7 @@ bool leer_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t *valor) {
 }
 
 void escribir_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t valor) {
-    long offset = (long) configuracion.tam_bloque + (long) nro_entrada * sizeof(uint32_t);
+    long offset = configuracion.tam_bloque + nro_entrada * sizeof(uint32_t);
 
     valor &= MASCARA_FAT;
 
@@ -239,7 +239,7 @@ void escribir_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t valor) {
 
 uint32_t buscar_bloque_libre_fat(FILE *archivo) {
     uint32_t valor;
-    for (uint32_t entrada = 0; entrada < (uint32_t) configuracion.cant_bloques; entrada++) {
+    for (uint32_t entrada = 0; entrada < configuracion.cant_bloques; entrada++) {
         if (!leer_entrada_fat(archivo, entrada, &valor)) {
             return UINT32_MAX;
         }
@@ -251,11 +251,11 @@ uint32_t buscar_bloque_libre_fat(FILE *archivo) {
 }
 
 uint32_t cantidad_entradas_directorio(void) {
-    return ((uint32_t) configuracion.bloques_directorio * (uint32_t) configuracion.tam_bloque) / TAM_ENTRADA_DIRECTORIO;
+    return (configuracion.bloques_directorio * configuracion.tam_bloque) / TAM_ENTRADA_DIRECTORIO;
 }
 
 static uint32_t calcular_bloques_fat(void) {
-    uint32_t bytes_fat = (uint32_t) configuracion.cant_bloques * sizeof(uint32_t);
+    uint32_t bytes_fat = configuracion.cant_bloques * sizeof(uint32_t);
     uint32_t bloques = bytes_fat / configuracion.tam_bloque;
     if (bytes_fat % configuracion.tam_bloque != 0) {
         bloques++;
@@ -266,7 +266,7 @@ static uint32_t calcular_bloques_fat(void) {
 static bool es_bloque_de_datos(uint32_t nro_bloque) {
     uint32_t bloques_fat = calcular_bloques_fat();
     uint32_t primer_bloque_datos = 1 + bloques_fat + configuracion.bloques_directorio;
-    return nro_bloque >= primer_bloque_datos && nro_bloque < (uint32_t) configuracion.cant_bloques;
+    return nro_bloque >= primer_bloque_datos && nro_bloque < configuracion.cant_bloques;
 }
 
 bool leer_bloque_datos(FILE *archivo, uint32_t nro_bloque, void *buffer) {
@@ -274,7 +274,7 @@ bool leer_bloque_datos(FILE *archivo, uint32_t nro_bloque, void *buffer) {
         return false;
     }
 
-    long offset = (long) nro_bloque * (long) configuracion.tam_bloque;
+    long offset = nro_bloque * configuracion.tam_bloque;
 
     usleep(configuracion.retardo_acceso_bloque * 1000);
 
@@ -290,7 +290,7 @@ bool escribir_bloque_datos(FILE *archivo, uint32_t nro_bloque, void *buffer) {
         return false;
     }
 
-    long offset = (long) nro_bloque * (long) configuracion.tam_bloque;
+    long offset = nro_bloque * configuracion.tam_bloque;
 
     usleep(configuracion.retardo_acceso_bloque * 1000);
 
@@ -307,7 +307,7 @@ bool leer_entrada_directorio(FILE *archivo, uint32_t indice, t_entrada_directori
     }
 
     uint32_t bloques_fat = calcular_bloques_fat();
-    long offset = (long) (1 + bloques_fat) * (long) configuracion.tam_bloque + (long) indice * TAM_ENTRADA_DIRECTORIO;
+    long offset = (1 + bloques_fat) * configuracion.tam_bloque + indice * TAM_ENTRADA_DIRECTORIO;
 
     usleep(configuracion.retardo_acceso_bloque * 1000);
 
@@ -324,7 +324,7 @@ bool escribir_entrada_directorio(FILE *archivo, uint32_t indice, t_entrada_direc
     }
 
     uint32_t bloques_fat = calcular_bloques_fat();
-    long offset = (long) (1 + bloques_fat) * (long) configuracion.tam_bloque + (long) indice * TAM_ENTRADA_DIRECTORIO;
+    long offset = (1 + bloques_fat) * configuracion.tam_bloque + indice * TAM_ENTRADA_DIRECTORIO;
 
     usleep(configuracion.retardo_acceso_bloque * 1000);
 
@@ -335,7 +335,7 @@ bool escribir_entrada_directorio(FILE *archivo, uint32_t indice, t_entrada_direc
     return serializar_entrada_directorio(archivo, entrada);
 }
 
-bool buscar_checkpoint(const char *nombre, uint32_t *indice, t_entrada_directorio *entrada) {
+bool buscar_checkpoint(char *nombre, uint32_t *indice, t_entrada_directorio *entrada) {
     for (uint32_t i = 0; i < cantidad_entradas_directorio(); i++) {
         t_entrada_directorio actual;
         if (!leer_entrada_directorio(archivo_filesystem, i, &actual)) {
@@ -372,7 +372,7 @@ static bool aplicar_asiento_en_filesystem(t_asiento_journal *asiento) {
             t_entrada_directorio entrada = {0};
             entrada.estado = mod->estado_dir;
             if (mod->estado_dir == 1) {
-                strncpy(entrada.nombre, mod->nombre_checkpoint, TAM_NOMBRE_CHECKPOINT - 1);
+                strcpy(entrada.nombre, mod->nombre_checkpoint);
                 entrada.tam_checkpoint = mod->tam_checkpoint;
                 entrada.primer_bloque_datos = mod->bloque_inicial;
             }
@@ -399,7 +399,7 @@ static bool obtener_cadena_fat(uint32_t primer_bloque, uint32_t **cadena_salida,
     uint32_t cantidad = 0;
     uint32_t actual = primer_bloque;
 
-    while (actual < (uint32_t) configuracion.cant_bloques) {
+    while (actual < configuracion.cant_bloques) {
         cadena[cantidad++] = actual;
 
         uint32_t siguiente;
@@ -435,7 +435,7 @@ static bool bloque_en_lista(uint32_t *lista, uint32_t cantidad, uint32_t bloque)
     return false;
 }
 
-resultado_operacion storage_guardar_checkpoint(const char *nombre, const void *datos, uint32_t tamanio) {
+resultado_operacion storage_guardar_checkpoint(char *nombre, void *datos, uint32_t tamanio) {
     pthread_mutex_lock(&mutex_filesystem);
 
     log_info(logger, "## Solicitud Guardar Checkpoint: %s", nombre);
@@ -459,16 +459,16 @@ resultado_operacion storage_guardar_checkpoint(const char *nombre, const void *d
         }
     }
 
-    uint32_t tam_bloque = (uint32_t) configuracion.tam_bloque;
-    uint32_t bloques_necesarios = (tamanio + tam_bloque - 1) / tam_bloque;
-    if (bloques_necesarios == 0) {
-        bloques_necesarios = 1;
+    uint32_t tam_bloque = configuracion.tam_bloque;
+    uint32_t bloques_necesarios = tamanio / tam_bloque;
+    if (tamanio % tam_bloque != 0 || bloques_necesarios == 0) {
+        bloques_necesarios++;
     }
 
     uint32_t *bloques_nuevos = malloc(bloques_necesarios * sizeof(uint32_t));
     uint32_t asignados = 0;
 
-    for (uint32_t entrada = 0; entrada < (uint32_t) configuracion.cant_bloques && asignados < bloques_necesarios; entrada++) {
+    for (uint32_t entrada = 0; entrada < configuracion.cant_bloques && asignados < bloques_necesarios; entrada++) {
         uint32_t valor_fat = 0;
         if (!leer_entrada_fat(archivo_filesystem, entrada, &valor_fat)) {
             free(bloques_nuevos);
@@ -505,7 +505,6 @@ resultado_operacion storage_guardar_checkpoint(const char *nombre, const void *d
         agregar_mod_fat(asiento, bloques_nuevos[i], valor_siguiente);
     }
 
-    const uint8_t *bytes_datos = (const uint8_t *) datos;
     uint8_t *buffer_bloque = malloc(tam_bloque);
 
     for (uint32_t i = 0; i < bloques_necesarios; i++) {
@@ -516,7 +515,7 @@ resultado_operacion storage_guardar_checkpoint(const char *nombre, const void *d
             if (bytes_a_copiar > tam_bloque) {
                 bytes_a_copiar = tam_bloque;
             }
-            memcpy(buffer_bloque, bytes_datos + offset_datos, bytes_a_copiar);
+            memcpy(buffer_bloque, datos + offset_datos, bytes_a_copiar);
         }
         agregar_mod_write(asiento, bloques_nuevos[i], buffer_bloque);
     }
@@ -544,7 +543,7 @@ resultado_operacion storage_guardar_checkpoint(const char *nombre, const void *d
     return RESULTADO_OK;
 }
 
-resultado_operacion storage_cargar_checkpoint(const char *nombre, void **datos, uint32_t *tamanio) {
+resultado_operacion storage_cargar_checkpoint(char *nombre, void **datos, uint32_t *tamanio) {
     pthread_mutex_lock(&mutex_filesystem);
 
     log_info(logger, "## Solicitud Cargar Checkpoint: %s", nombre);
@@ -560,7 +559,7 @@ resultado_operacion storage_cargar_checkpoint(const char *nombre, void **datos, 
     }
 
     uint32_t tam_total = entrada.tam_checkpoint;
-    uint8_t *buffer_salida = malloc(tam_total);
+    void *buffer_salida = malloc(tam_total);
     uint8_t *buffer_bloque = malloc(configuracion.tam_bloque);
 
     uint32_t bloque_actual = entrada.primer_bloque_datos;
@@ -578,8 +577,8 @@ resultado_operacion storage_cargar_checkpoint(const char *nombre, void **datos, 
         log_info(logger, "## Acceso Bloque - Checkpoint: %s - Bloque: %u", entrada.nombre, bloque_actual);
 
         uint32_t bytes_del_bloque = bytes_restantes;
-        if (bytes_del_bloque > (uint32_t) configuracion.tam_bloque) {
-            bytes_del_bloque = (uint32_t) configuracion.tam_bloque;
+        if (bytes_del_bloque > configuracion.tam_bloque) {
+            bytes_del_bloque = configuracion.tam_bloque;
         }
 
         memcpy(buffer_salida + offset_copia, buffer_bloque, bytes_del_bloque);
@@ -616,7 +615,7 @@ resultado_operacion storage_cargar_checkpoint(const char *nombre, void **datos, 
     return RESULTADO_OK;
 }
 
-resultado_operacion storage_eliminar_checkpoint(const char *nombre) {
+resultado_operacion storage_eliminar_checkpoint(char *nombre) {
     pthread_mutex_lock(&mutex_filesystem);
 
     log_info(logger, "## Solicitud Eliminacion Checkpoint: %s", nombre);
@@ -637,7 +636,7 @@ resultado_operacion storage_eliminar_checkpoint(const char *nombre) {
 
     t_asiento_journal *asiento = crear_asiento_journal(nombre);
 
-    agregar_mod_dir(asiento, indice_directorio, 0, "", 0, 0);
+    agregar_mod_dir(asiento, indice_directorio, 0, nombre, 0, 0);
 
     for (uint32_t i = 0; i < cant_bloques_cadena; i++) {
         agregar_mod_fat(asiento, bloques_cadena[i], VALOR_BLOQUE_LIBRE);
