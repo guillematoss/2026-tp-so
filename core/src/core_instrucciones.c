@@ -196,6 +196,7 @@ void op_free(t_list *parametros) {
 
     Paquete respuesta;
     esperar_paquete(&respuesta, RESPUESTA_FREE, socket_plani);
+    uint32_t resultado = buffer_leer_uint32(&respuesta.payload);
     liberar_paquete(&respuesta);
 }
 
