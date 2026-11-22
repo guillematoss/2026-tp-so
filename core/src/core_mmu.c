@@ -48,31 +48,16 @@ t_traduccion_instruccion *traducir_direcciones(t_instruccion *instruccion, t_est
 
         t_list *fragmentos = traducir_rango(direccion_logica, sizeof(uint32_t), estado);
 
-        for (int i = 0; i < 3; i++) {
-            char *nombre_registro = list_get(instruccion->parametros, i);
-            uint32_t direccion_logica = *obtener_puntero_registro(&registros, nombre_registro);
-
-            t_list *fragmentos = traducir_rango(direccion_logica, sizeof(uint32_t), estado);
-
-            if (!estado->job_ejecutando) {
-                liberar_traduccion(traduccion);
-                return NULL;
-            }
-
-            t_direccion_traducida *direccion_traducida = malloc(sizeof(t_direccion_traducida));
-            direccion_traducida->fragmentos = fragmentos;
-            traduccion->direcciones[i] = direccion_traducida;
+        if (!estado->job_ejecutando) {
+            if (fragmentos != NULL)
+                list_destroy_and_destroy_elements(fragmentos, free);
+            liberar_traduccion(traduccion);
+            return NULL;
         }
 
         t_direccion_traducida *direccion_traducida = malloc(sizeof(t_direccion_traducida));
         direccion_traducida->fragmentos = fragmentos;
         traduccion->direcciones[i] = direccion_traducida;
-
-        if (!estado->job_ejecutando) {
-            liberar_traduccion(traduccion);
-            return NULL;
-        }
-
     }
 
     return traduccion;

@@ -71,10 +71,12 @@ void *solicitar_lectura(uint32_t jid, uint32_t dir_fisica, uint32_t tamanio) {
     recibir_paquete(socket_placa, &respuesta);
     
     void *contenido = NULL;
-
-    if(respuesta.codigo_operacion == RESPUESTA_LEER_MEMORIA) {
-        buffer_leer(&respuesta.payload, contenido, tamanio);
-    } 
+    
+    if (respuesta.codigo_operacion == RESPUESTA_LEER_MEMORIA) {
+        contenido = malloc(tamanio);
+        if (contenido != NULL)
+            buffer_leer(&respuesta.payload, contenido, tamanio);
+    }
 
     liberar_paquete(&respuesta);
 
