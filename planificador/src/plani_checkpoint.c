@@ -31,11 +31,13 @@ static void *resolver_save(void *argumento) {
 
     if (resultado == RESULTADO_OK) {
         desbloquear_job_a_ready(p->jid);
-    } else {
+    } else if (resultado == RESULTADO_SIN_ESPACIO) {
         //lucas(19/10):el storage no tuvo espacio
         finalizar_job_bloqueado(p->jid, "SIN_ESPACIO_EN_STORAGE");
+    } else {
+        //lucas(25/11): el storage fallo o se cayo en el medio, para evitar que nos tire SIN ESPACIO sinedo que no es asi
+        finalizar_job_bloqueado(p->jid, "ERROR_DE_STORAGE");
     }
-
     destruir_peticion(p);
     return NULL;
 }
@@ -70,8 +72,10 @@ static void *resolver_load(void *argumento) {
 
     if (resultado == RESULTADO_OK) {
         desbloquear_job_a_ready(p->jid);
-    } else {
+    } else if (resultado == RESULTADO_NO_EXISTE) {
         finalizar_job_bloqueado(p->jid, "CHECKPOINT_INEXISTENTE");
+    } else {
+        finalizar_job_bloqueado(p->jid, "ERROR_DE_STORAGE");
     }
 
     destruir_peticion(p);

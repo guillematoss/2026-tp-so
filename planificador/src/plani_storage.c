@@ -9,6 +9,9 @@ static bool consultar_a_storage(Paquete *pedido, Paquete *respuesta) {
     enviar_paquete(socket_storage, pedido);
     bool llego = recibir_paquete(socket_storage, respuesta);
     pthread_mutex_unlock(&mutex_storage);
+    if (!llego) {
+        log_error(logger, "Se perdio la conexion con el STORAGE");
+    }
     liberar_paquete(pedido);
     return llego;
 }

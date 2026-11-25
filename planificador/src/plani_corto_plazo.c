@@ -6,6 +6,9 @@
 #include "plani_memoria.h"
 #include "plani_servicios.h"
 
+//lucas(24/11): a veces se logueaba q otro job entraba a EXEC antes de que este logueara su salida (parecia que habia 2 jobs en EXEC con 1 solo core)
+static pthread_mutex_t mutex_devolucion = PTHREAD_MUTEX_INITIALIZER;
+
 typedef struct {
     uint32_t jid;
     uint32_t numero_de_pagina;
@@ -85,6 +88,7 @@ static void bloquear_por_page_fault(t_job *job, uint32_t numero_de_pagina) {
 
 //lucas(4/9): aux para la parte de las syscalls de como tratar la devolucion ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 void manejar_devolucion(uint32_t id_core, t_job *job, uint32_t motivo, t_registros *contexto, uint32_t numero_de_pagina) {
+    pthread_mutex_lock(&mutex_devolucion);
     t_core_informacion *core = core_por_id(id_core);
     job->contexto = *contexto;//lucas(4/9): IMPORTANTE guardar el contexto actualizaado
     cerrar_rafaga(job);
@@ -125,11 +129,13 @@ void manejar_devolucion(uint32_t id_core, t_job *job, uint32_t motivo, t_registr
         agregar_a_ready(job);
         break;
     }
+    pthread_mutex_unlock(&mutex_devolucion);
 }
 
 //~~~~~~~~~~~~~~~~~~~ el hilo ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 static void planificar_corto_plazo(void) {
+    pthread_mutex_lock(&mutex_devolucion); //lucas(24/11): espero a que termine cualquier devolucion que este en curso
     while (1) {
         t_core_informacion *core = algun_core_libre();
         if (core == NULL) break;
@@ -137,6 +143,7 @@ static void planificar_corto_plazo(void) {
         if (job == NULL) break;
         asignar_job_a_core(core, job);
     }
+    pthread_mutex_unlock(&mutex_devolucion);
 }
 
 static void *correr_planificador(void *argumentos) {
