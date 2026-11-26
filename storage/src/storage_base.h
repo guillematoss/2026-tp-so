@@ -15,6 +15,7 @@ typedef struct {
     int bloques_directorio;
     int retardo_acceso_bloque;
     int retardo_commit;
+    bool flush_filesystem;
 } t_configuracion_storage;
 
 extern t_configuracion_storage configuracion;

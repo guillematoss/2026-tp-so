@@ -17,6 +17,14 @@ void inicializar_storage(char* ruta_config) {
     configuracion.bloques_directorio = config_get_int_value(config, "BLOQUES_DIRECTORIO");
     configuracion.retardo_acceso_bloque = config_get_int_value(config, "RETARDO_ACCESO_BLOQUE");
     configuracion.retardo_commit = config_get_int_value(config, "RETARDO_COMMIT");
+    if (config_has_property(config, "FLUSH_FILESYSTEM")) {
+        char *valor_flush = config_get_string_value(config, "FLUSH_FILESYSTEM");
+        configuracion.flush_filesystem = (strcmp(valor_flush, "TRUE") == 0 ||
+                                          strcmp(valor_flush, "true") == 0 ||
+                                          strcmp(valor_flush, "1") == 0);
+    } else {
+        configuracion.flush_filesystem = true;
+    }
 
     iniciar_logger("storage.log", "STORAGE", config);
 }

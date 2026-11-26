@@ -27,4 +27,3 @@ int main(int argc, char* argv[]) {
 
 
 //Chequear lo de la función de la conexión que pasó franco
-//Chequear que esten todos los logs minimos obligatorios y que sean correctos

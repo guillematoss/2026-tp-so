@@ -31,7 +31,6 @@ bool inicializar_filesystem(void) {
     uint32_t cant_bloques = configuracion.cant_bloques;
     uint32_t bloques_directorio = configuracion.bloques_directorio;
 
-    uint32_t bloques_fat = calcular_bloques_fat();
     uint32_t bytes_superbloque = TAM_FIRMA_FILESYSTEM + (3 * sizeof(uint32_t));
 
     //superbloque (Bloque 0) y padding
@@ -51,10 +50,16 @@ bool inicializar_filesystem(void) {
     }
 
     //tabla FAT y padding del último bloque de la FAT
+    uint32_t bloques_fat = calcular_bloques_fat();
     uint32_t bloques_reservados = 1 + bloques_fat + bloques_directorio;
 
     for (uint32_t bloque = 0; bloque < cant_bloques; bloque++) {
-        uint32_t valor_fat = (bloque < bloques_reservados) ? VALOR_BLOQUE_RESERVADO : VALOR_BLOQUE_LIBRE;
+        uint32_t valor_fat;
+        if (bloque < bloques_reservados) {
+            valor_fat = VALOR_BLOQUE_RESERVADO;
+        } else {
+            valor_fat = VALOR_BLOQUE_LIBRE;
+        }
 
         if (fwrite(&valor_fat, sizeof(uint32_t), 1, archivo_filesystem) != 1) {
             return false;
@@ -213,7 +218,7 @@ bool leer_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t *valor) {
         return false;
     }
 
-    *valor &= MASCARA_FAT;
+    *valor = *valor & MASCARA_FAT;
 
     log_info(logger, "## Acceso FAT - Entrada: %u - Valor: 0x%08X", nro_entrada, *valor);
     return true;
@@ -222,15 +227,11 @@ bool leer_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t *valor) {
 void escribir_entrada_fat(FILE *archivo, uint32_t nro_entrada, uint32_t valor) {
     long offset = configuracion.tam_bloque + nro_entrada * sizeof(uint32_t);
 
-    valor &= MASCARA_FAT;
+    valor = valor & MASCARA_FAT;
 
     usleep(configuracion.retardo_acceso_bloque * 1000);
 
-    if (fseek(archivo, offset, SEEK_SET) != 0) {
-        return;
-    }
-
-    if (fwrite(&valor, sizeof(uint32_t), 1, archivo) != 1) {
+    if (fseek(archivo, offset, SEEK_SET) != 0  || fwrite(&valor, sizeof(uint32_t), 1, archivo) != 1) {
         return;
     }
 
@@ -385,12 +386,13 @@ static bool aplicar_asiento_en_filesystem(t_asiento_journal *asiento) {
             if (!escribir_bloque_datos(archivo_filesystem, mod->nro_bloque, mod->contenido_bloque)) {
                 return false;
             }
-            log_info(logger, "## Acceso Bloque - Checkpoint: %s - Bloque: %u",
-                     asiento->nombre_checkpoint, mod->nro_bloque);
+            log_info(logger, "## Acceso Bloque - Checkpoint: %s - Bloque: %u", asiento->nombre_checkpoint, mod->nro_bloque);
         }
     }
 
-    fflush(archivo_filesystem);
+    if (configuracion.flush_filesystem) {
+        fflush(archivo_filesystem);
+    }
     return true;
 }
 
@@ -468,6 +470,7 @@ resultado_operacion storage_guardar_checkpoint(char *nombre, void *datos, uint32
     uint32_t *bloques_nuevos = malloc(bloques_necesarios * sizeof(uint32_t));
     uint32_t asignados = 0;
 
+    //reservar bloques nuevos en la FAT, incluyendo los que ya estaban asignados al checkpoint anteriormente
     for (uint32_t entrada = 0; entrada < configuracion.cant_bloques && asignados < bloques_necesarios; entrada++) {
         uint32_t valor_fat = 0;
         if (!leer_entrada_fat(archivo_filesystem, entrada, &valor_fat)) {
@@ -490,10 +493,12 @@ resultado_operacion storage_guardar_checkpoint(char *nombre, void *datos, uint32
         return RESULTADO_SIN_ESPACIO;
     }
 
+    //luego de que sabemos que entra el checkpoint, creamos el asiento de journal y registramos las modificaciones
     t_asiento_journal *asiento = crear_asiento_journal(nombre);
 
     agregar_mod_dir(asiento, indice_directorio, 1, nombre, tamanio, bloques_nuevos[0]);
 
+    //marca como libres los bloques que ya no se usan
     for (uint32_t i = 0; i < cant_anteriores; i++) {
         if (!bloque_en_lista(bloques_nuevos, bloques_necesarios, bloques_anteriores[i])) {
             agregar_mod_fat(asiento, bloques_anteriores[i], VALOR_BLOQUE_LIBRE);
@@ -501,7 +506,12 @@ resultado_operacion storage_guardar_checkpoint(char *nombre, void *datos, uint32
     }
 
     for (uint32_t i = 0; i < bloques_necesarios; i++) {
-        uint32_t valor_siguiente = (i + 1 < bloques_necesarios) ? bloques_nuevos[i + 1] : VALOR_FIN_CHECKPOINT;
+        uint32_t valor_siguiente;
+        if (i + 1 < bloques_necesarios) {
+            valor_siguiente = bloques_nuevos[i + 1];
+        } else {
+            valor_siguiente = VALOR_FIN_CHECKPOINT;
+        }
         agregar_mod_fat(asiento, bloques_nuevos[i], valor_siguiente);
     }
 

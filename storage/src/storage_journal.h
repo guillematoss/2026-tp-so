@@ -13,15 +13,15 @@ typedef enum {
 
 typedef struct {
     t_tipo_modificacion tipo;
-    uint32_t indice_dir;
-    uint8_t estado_dir;
-    char nombre_checkpoint[TAM_NOMBRE_CHECKPOINT];
-    uint32_t tam_checkpoint;
-    uint32_t bloque_inicial;
-    uint32_t entrada_fat;
-    uint32_t valor_fat;
-    uint32_t nro_bloque;
-    uint8_t *contenido_bloque;
+    uint32_t indice_dir;//MOD_DIR
+    uint8_t estado_dir;//MOD_DIR
+    char nombre_checkpoint[TAM_NOMBRE_CHECKPOINT];//MOD_DIR
+    uint32_t tam_checkpoint;//MOD_DIR
+    uint32_t bloque_inicial;//MOD_DIR
+    uint32_t entrada_fat;//MOD_FAT
+    uint32_t valor_fat;//MOD_FAT
+    uint32_t nro_bloque;//MOD_WRITE
+    uint8_t *contenido_bloque;//MOD_WRITE
 } t_modificacion_journal;
 
 typedef struct {

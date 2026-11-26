@@ -90,7 +90,7 @@ static bool hex_a_bytes(char *texto_hex, uint8_t *salida_bytes, uint32_t cantida
         if (alto < 0 || bajo < 0) {
             return false;
         }
-        salida_bytes[i] = (uint8_t) ((alto << 4) | bajo);
+        salida_bytes[i] = (uint8_t) (alto * 16 + bajo);
     }
     return true;
 }
@@ -194,7 +194,7 @@ t_list *leer_asientos_journal(void) {
             actual = crear_asiento_journal("");
             actual->id = id_leido;
             if (id_leido >= proximo_id_asiento) {
-                proximo_id_asiento = id_leido + 1;
+                proximo_id_asiento = id_leido + 1; //retoma desde el id donde quedó
             }
             list_add(asientos, actual);
             continue;

@@ -17,12 +17,11 @@ void escuchar_planificador(void) {
             break;
         }
 
-        pthread_t hilo_cliente;
-
         int* arg_socket = malloc(sizeof(int));
         *arg_socket = socket_cliente;
 
         // Hilo detached para atender de forma concurrente
+        pthread_t hilo_cliente;
         pthread_create(&hilo_cliente, NULL, atender_planificador, arg_socket);
         pthread_detach(hilo_cliente);
     }

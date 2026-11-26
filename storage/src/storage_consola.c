@@ -85,8 +85,7 @@ static void comando_ls(void) {
         }
 
         if (entrada.estado == 1) {
-            printf("Entrada %u (Estado: %u) - Nombre: %s - Tamaño: %u bytes - Primer bloque: %u\n",
-                   i, entrada.estado, entrada.nombre, entrada.tam_checkpoint, entrada.primer_bloque_datos);
+            printf("Entrada %u (Estado: %u) - Nombre: %s - Tamaño: %u bytes - Primer bloque: %u\n", i, entrada.estado, entrada.nombre, entrada.tam_checkpoint, entrada.primer_bloque_datos);
         }
     }
 }
@@ -105,14 +104,13 @@ static void comando_cat(char *nombre, char *cantidad_texto) {
         printf("Cantidad de bytes invalida\n");
         return;
     }
-    uint32_t cantidad_solicitada = (uint32_t) cant_parseada;
 
     if (!buscar_checkpoint(nombre, &indice, &entrada)) {
         printf("Checkpoint inexistente: %s\n", nombre);
         return;
     }
 
-    uint32_t cantidad_a_leer = cantidad_solicitada;
+    uint32_t cantidad_a_leer = (uint32_t) cant_parseada;
     if (cantidad_a_leer > entrada.tam_checkpoint) {
         cantidad_a_leer = entrada.tam_checkpoint;
     }
@@ -178,7 +176,8 @@ static void comando_write(char *nombre, char *contenido_hex) {
         printf("Nombre de checkpoint invalido\n");
         return;
     }
-
+    
+    //convierte el string hexadecimal a bytes reales
     uint8_t contenido[20];
     int cantidad_bytes = convertir_hexadecimal(contenido_hex, contenido, 20);
     if (cantidad_bytes < 0) {
@@ -278,7 +277,7 @@ static int convertir_hexadecimal(char *texto, uint8_t *buffer, int capacidad) {
             return -1;
         }
 
-        buffer[i] = (uint8_t) ((alto << 4) | bajo);
+        buffer[i] = (uint8_t) (alto * 16 + bajo);
     }
 
     return longitud / 2;
